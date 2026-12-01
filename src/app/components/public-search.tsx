@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import {
   searchPublicArticles,
   type PublicSearchQuery,
   type PublicSearchResponse,
   type PublicSearchSort,
 } from '../../services/searchService';
-import { getDashboardPath, useAuth } from './auth-context';
+import { PublicSiteHeader } from './public-site-header';
+import { usePublicSiteSettings } from './use-public-site-settings';
 
 const PAGE_SIZE = 10;
 
@@ -68,8 +69,7 @@ function getSearchQuery(search: string): PublicSearchQuery {
 }
 
 export function PublicSearch() {
-  const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { settings, error: settingsError } = usePublicSiteSettings();
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.toString();
   const query = useMemo(() => getSearchQuery(search), [search]);
@@ -140,52 +140,7 @@ export function PublicSearch() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e30513]">
-                <BookOpen className="h-6 w-6 text-white" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block text-base font-semibold leading-tight text-gray-900">Mundo FESC</span>
-                <span className="block text-xs text-gray-500">Revista científica</span>
-              </span>
-            </Link>
-            <nav className="flex items-center gap-5 text-sm" aria-label="Acceso al sistema">
-              {user ? (
-                <>
-                  <span className="hidden text-gray-600 sm:inline">Hola, {user.nombre}</span>
-                  <Link to={getDashboardPath(user.role)} className="rounded-lg bg-[#e30513] px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700">
-                    Panel de gestión
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      logout();
-                      navigate('/', { replace: true });
-                    }}
-                    className="text-gray-700 transition-colors hover:text-[#e30513]"
-                  >
-                    Cerrar sesión
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/register" className="text-gray-700 transition-colors hover:text-[#e30513]">Registrarse</Link>
-                  <Link to="/login" className="rounded-lg bg-[#e30513] px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700">Entrar</Link>
-                </>
-              )}
-            </nav>
-          </div>
-          <nav className="mt-4 flex flex-wrap items-center gap-x-5 text-sm" aria-label="Navegación principal">
-            <Link to="/" className="text-gray-700 transition-colors hover:text-[#e30513]">Inicio</Link>
-            <Link to="/public/issues" className="text-gray-700 transition-colors hover:text-[#e30513]">Archivo histórico</Link>
-            <Link to="/public/search" aria-current="page" className="font-semibold text-[#e30513]">Búsqueda avanzada</Link>
-            <Link to="/help" className="text-gray-700 transition-colors hover:text-[#e30513]">Centro de ayuda</Link>
-          </nav>
-        </div>
-      </header>
+      <PublicSiteHeader settings={settings} settingsError={settingsError} />
 
       <div className="mx-auto max-w-6xl px-4 py-8">
         <nav className="mb-4 text-sm text-[#e30513]" aria-label="Migas de pan">
@@ -196,7 +151,7 @@ export function PublicSearch() {
           <span>Búsqueda avanzada</span>
         </nav>
         <h1 className="text-3xl font-bold text-slate-950">Búsqueda avanzada</h1>
-        <p className="mt-2 text-slate-600">Consulta artículos publicados en el archivo de la Revista Mundo FESC.</p>
+        <p className="mt-2 text-slate-600">Consulta artículos publicados en el archivo de {settings?.journal_name || 'la revista'}.</p>
 
         <form onSubmit={submitSearch} className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Filtros de búsqueda de artículos">
           <label htmlFor="public-search-q" className="mb-2 block text-sm font-semibold text-slate-800">Buscar artículos</label>

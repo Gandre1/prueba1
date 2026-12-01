@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { BookOpen, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
+import { Archive, BookOpen, CalendarClock, Eye, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   createIssue,
@@ -51,6 +52,12 @@ const getCoverUrl = (coverUrl?: string | null) => {
   return coverUrl.startsWith('http') ? coverUrl : `${getApiOrigin()}${coverUrl}`;
 };
 
+const getPublicationTime = (publishedAt?: string | null) => {
+  if (!publishedAt) return null;
+  const timestamp = new Date(publishedAt.includes(' ') ? publishedAt.replace(' ', 'T') : publishedAt).getTime();
+  return Number.isNaN(timestamp) ? null : timestamp;
+};
+
 export function IssuesManagement() {
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +69,25 @@ export function IssuesManagement() {
   const [deletingIssueId, setDeletingIssueId] = useState<number | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+
+  const upcomingIssues = issues
+    .filter((issue) => issue.status !== 'published')
+    .sort((a, b) => {
+      const aPublicationTime = a.status === 'scheduled' ? getPublicationTime(a.published_at) : null;
+      const bPublicationTime = b.status === 'scheduled' ? getPublicationTime(b.published_at) : null;
+      const aSortTime = aPublicationTime ?? Number.POSITIVE_INFINITY;
+      const bSortTime = bPublicationTime ?? Number.POSITIVE_INFINITY;
+      if (aSortTime !== bSortTime) return aSortTime - bSortTime;
+      return b.year - a.year || b.volume - a.volume || b.number - a.number;
+    });
+  const previousIssues = issues
+    .filter((issue) => issue.status === 'published')
+    .sort((a, b) => {
+      const aPublicationTime = getPublicationTime(a.published_at) ?? 0;
+      const bPublicationTime = getPublicationTime(b.published_at) ?? 0;
+      return bPublicationTime - aPublicationTime ||
+        b.year - a.year || b.volume - a.volume || b.number - a.number;
+    });
 
   const loadIssues = async () => {
     setLoading(true);
@@ -159,12 +185,58 @@ export function IssuesManagement() {
     }
   };
 
+  const renderIssueCard = (issue: Issue) => (
+    <article key={issue.id} className="rounded-xl border bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 gap-3">
+          {getCoverUrl(issue.cover_url) ? (
+            <img src={getCoverUrl(issue.cover_url)!} alt={`Portada de ${issue.title || `Volumen ${issue.volume}`}`} className="h-20 w-14 shrink-0 rounded-md border object-cover" />
+          ) : (
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50"><BookOpen className="text-red-600" /></div>
+          )}
+          <div className="min-w-0">
+            <h3 className="font-semibold text-gray-900">{issue.title || `Volumen ${issue.volume}`}</h3>
+            <p className="text-sm text-gray-500">Vol. {issue.volume} · Núm. {issue.number} · {issue.year}</p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className={`text-xs rounded-full px-2 py-1 ${statusClasses[issue.status] || statusClasses.draft}`}>
+            {statusLabels[issue.status] || 'Borrador'}
+          </span>
+          {issue.status === 'published' && (
+            <Link
+              to={`/public/issues/${issue.id}`}
+              className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              title="Ver número publicado"
+            >
+              <Eye className="h-4 w-4" />
+              <span className="hidden sm:inline">Ver</span>
+            </Link>
+          )}
+          <Button type="button" variant="outline" size="icon" title="Editar número" onClick={() => openEditDialog(issue)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button type="button" variant="outline" size="icon" title="Eliminar número" disabled={deletingIssueId === issue.id} onClick={() => void handleDelete(issue)}>
+            {deletingIssueId === issue.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 text-red-700" />}
+          </Button>
+        </div>
+      </div>
+      {issue.description && <p className="mt-4 text-sm text-gray-600">{issue.description}</p>}
+      {issue.published_at && (
+        <p className="mt-3 text-xs text-gray-500">
+          {issue.status === 'scheduled' ? 'Programado para: ' : 'Fecha de publicación: '}
+          {new Date(issue.published_at.includes(' ') ? issue.published_at.replace(' ', 'T') : issue.published_at).toLocaleString()}
+        </p>
+      )}
+    </article>
+  );
+
   return (
     <div className="p-6 lg:p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Gestión de números</h1>
-          <p className="text-sm text-gray-500 mt-1">Crea y consulta los números publicados por la revista.</p>
+          <p className="text-sm text-gray-500 mt-1">Prepara próximas publicaciones y consulta el archivo de números publicados.</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
@@ -247,43 +319,40 @@ export function IssuesManagement() {
       {loading && <div className="flex items-center gap-2 text-gray-500"><Loader2 className="animate-spin" /> Cargando volúmenes...</div>}
       {error && <div className="rounded-lg border border-red-200 bg-red-50 text-red-700 p-4">{error}</div>}
       {!loading && !error && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {issues.map((issue) => (
-            <article key={issue.id} className="rounded-xl border bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between">
-                <div className="flex gap-3">
-                  {getCoverUrl(issue.cover_url) ? (
-                    <img src={getCoverUrl(issue.cover_url)!} alt={`Portada de ${issue.title || `Volumen ${issue.volume}`}`} className="h-20 w-14 rounded-md border object-cover" />
-                  ) : (
-                    <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center"><BookOpen className="text-red-600" /></div>
-                  )}
-                  <div>
-                    <h2 className="font-semibold text-gray-900">{issue.title || `Volumen ${issue.volume}`}</h2>
-                    <p className="text-sm text-gray-500">Vol. {issue.volume} · Núm. {issue.number} · {issue.year}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs rounded-full px-2 py-1 ${statusClasses[issue.status] || statusClasses.draft}`}>
-                    {statusLabels[issue.status] || 'Borrador'}
-                  </span>
-                  <Button type="button" variant="outline" size="icon" title="Editar número" onClick={() => openEditDialog(issue)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button type="button" variant="outline" size="icon" title="Eliminar número" disabled={deletingIssueId === issue.id} onClick={() => void handleDelete(issue)}>
-                    {deletingIssueId === issue.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 text-red-700" />}
-                  </Button>
-                </div>
+        <div className="space-y-8">
+          <section aria-labelledby="upcoming-issues-heading">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                <CalendarClock className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 id="upcoming-issues-heading" className="text-lg font-semibold text-gray-900">Próximos números</h2>
+                <p className="text-sm text-gray-500">Números en preparación o con publicación programada · {upcomingIssues.length}</p>
               </div>
-              {issue.description && <p className="mt-4 text-sm text-gray-600">{issue.description}</p>}
-              {issue.published_at && (
-                <p className="mt-3 text-xs text-gray-500">
-                  {issue.status === 'scheduled' ? 'Programado para: ' : 'Fecha de publicación: '}
-                  {new Date(issue.published_at.includes(' ') ? issue.published_at.replace(' ', 'T') : issue.published_at).toLocaleString()}
-                </p>
-              )}
-            </article>
-          ))}
-          {issues.length === 0 && <p className="text-gray-500">No hay volúmenes registrados.</p>}
+            </div>
+            {upcomingIssues.length > 0 ? (
+              <div className="grid gap-4 md:grid-cols-2">{upcomingIssues.map(renderIssueCard)}</div>
+            ) : (
+              <p className="rounded-lg border border-dashed bg-white p-5 text-sm text-gray-500">No hay números en preparación ni publicaciones programadas.</p>
+            )}
+          </section>
+
+          <section aria-labelledby="previous-issues-heading">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-700">
+                <Archive className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 id="previous-issues-heading" className="text-lg font-semibold text-gray-900">Números anteriores</h2>
+                <p className="text-sm text-gray-500">Archivo de números publicados · {previousIssues.length}</p>
+              </div>
+            </div>
+            {previousIssues.length > 0 ? (
+              <div className="grid gap-4 md:grid-cols-2">{previousIssues.map(renderIssueCard)}</div>
+            ) : (
+              <p className="rounded-lg border border-dashed bg-white p-5 text-sm text-gray-500">Aún no hay números publicados.</p>
+            )}
+          </section>
         </div>
       )}
     </div>

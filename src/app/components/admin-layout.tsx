@@ -125,12 +125,49 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   ? 'font-semibold'
                   : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
               }`}
-              style={{
-                color: isActive('/admin/numeros') ? FESC_RED : undefined,
-              }}
+              style={{ color: isActive('/admin/numeros') ? FESC_RED : undefined }}
             >
               {i18n.t('menu.issues')}
             </Link>
+          </div>
+
+          {/* Sección: Portal público */}
+          <div>
+            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
+              Portal público
+            </h3>
+            <Link
+              to="/admin/portal"
+              onClick={() => setSidebarOpen(false)}
+              className={`block px-3 py-2 text-sm transition-colors ${
+                isActive('/admin/portal')
+                  ? 'font-semibold'
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+              style={{ color: isActive('/admin/portal') ? FESC_RED : undefined }}
+            >
+              Gestión del sitio
+            </Link>
+            <Link
+              to="/admin/help"
+              onClick={() => setSidebarOpen(false)}
+              className={`block px-3 py-2 text-sm transition-colors ${
+                isActive('/admin/help')
+                  ? 'font-semibold'
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+              style={{ color: isActive('/admin/help') ? FESC_RED : undefined }}
+            >
+              Centro de ayuda
+            </Link>
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="block px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900"
+            >
+              Ver portal público
+            </a>
           </div>
 
           {/* Sección: Estadísticas */}
@@ -266,18 +303,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               style={{ color: isActive('/admin/audit-logs') ? FESC_RED : undefined }}
             >
               Logs de auditoría
-            </Link>
-            <Link
-              to="/admin/help"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/help')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/help') ? FESC_RED : undefined }}
-            >
-              Centro de ayuda
             </Link>
           </div>
 

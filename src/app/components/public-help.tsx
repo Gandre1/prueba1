@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { BookOpen, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import {
   getPublicHelpContents,
   HelpContent,
   HelpContentType,
 } from '../../services/helpService';
+import { PublicSiteHeader } from './public-site-header';
+import { usePublicSiteSettings } from './use-public-site-settings';
 
 const typeLabels: Record<HelpContentType, string> = {
   faq: 'Preguntas frecuentes',
@@ -52,6 +53,7 @@ function FilterButton({
 }
 
 export function PublicHelp() {
+  const { settings, error: settingsError } = usePublicSiteSettings();
   const [items, setItems] = useState<HelpContent[]>([]);
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState<HelpContentType | 'all'>('all');
@@ -104,30 +106,14 @@ export function PublicHelp() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-          <Link to="/" className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e30513]">
-              <BookOpen className="h-6 w-6 text-white" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-base font-semibold leading-tight text-slate-900">Mundo FESC</span>
-              <span className="block text-xs text-slate-500">Revista científica</span>
-            </span>
-          </Link>
-          <nav className="flex items-center gap-5 text-sm" aria-label="Navegación principal">
-            <Link to="/" className="text-slate-700 transition-colors hover:text-[#e30513]">Inicio</Link>
-            <Link to="/login" className="rounded-lg bg-[#e30513] px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700">Entrar</Link>
-          </nav>
-        </div>
-      </header>
+      <PublicSiteHeader settings={settings} settingsError={settingsError} />
 
       <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
         <section className="mb-8 rounded-2xl bg-white px-6 py-8 shadow-sm sm:px-10 sm:py-10">
           <p className="text-sm font-semibold uppercase tracking-wide text-[#e30513]">Estamos para ayudarte</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Centro de ayuda</h1>
           <p className="mt-3 max-w-2xl text-slate-600">
-            Encuentra respuestas, políticas y guías para publicar y colaborar con la revista Mundo FESC.
+            Encuentra respuestas, políticas y guías para publicar y colaborar con {settings?.journal_name || 'la revista'}.
           </p>
           <label className="mt-6 flex max-w-3xl items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 shadow-sm focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100">
             <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />

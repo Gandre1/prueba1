@@ -29,6 +29,8 @@ import { AuditLogsPage } from './components/audit-logs-page';
 import { getDashboardPath, useAuth } from './components/auth-context';
 import { PublicHelp } from './components/public-help';
 import { HelpManagement } from './components/help-management';
+import { SiteManagement } from './components/site-management';
+import { PublicJournalInfo } from './components/public-journal-info';
 
 function UnknownRouteRedirect() {
   const { user } = useAuth();
@@ -169,6 +171,16 @@ function AdminHelpManagementPage() {
     <ProtectedRoute allowedRoles={['admin']}>
       <AdminLayout>
         <HelpManagement />
+      </AdminLayout>
+    </ProtectedRoute>
+  );
+}
+
+function AdminSiteManagementPage() {
+  return (
+    <ProtectedRoute allowedRoles={['admin']}>
+      <AdminLayout>
+        <SiteManagement />
       </AdminLayout>
     </ProtectedRoute>
   );
@@ -411,6 +423,10 @@ export const router = createBrowserRouter([
     element: <PublicSearch />,
   },
   {
+    path: '/public/about',
+    element: <PublicJournalInfo />,
+  },
+  {
     path: '/public/submissions/:id',
     element: <PublicSubmissionDetailPage />,
   },
@@ -494,6 +510,10 @@ export const router = createBrowserRouter([
   {
     path: '/admin/help',
     element: <AdminHelpManagementPage />,
+  },
+  {
+    path: '/admin/portal',
+    element: <AdminSiteManagementPage />,
   },
   // Autor routes
   {

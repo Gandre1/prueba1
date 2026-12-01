@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { BookOpen, Search } from 'lucide-react';
-import { getDashboardPath, useAuth } from './auth-context';
+import { Link, useParams } from 'react-router';
+import { Search } from 'lucide-react';
 import {
   getPublicIssue,
   getPublicIssues,
@@ -10,11 +9,12 @@ import {
 } from '../../services/publicService';
 import type { Issue } from '../../services/issueService';
 import { getApiOrigin, resolveApiUrl } from '../lib/api';
+import { PublicSiteHeader } from './public-site-header';
+import { usePublicSiteSettings } from './use-public-site-settings';
 
 export function PublicArchive() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { settings, error: settingsError } = usePublicSiteSettings();
   const [issues, setIssues] = useState<Issue[]>([]);
   const [detail, setDetail] = useState<PublicIssueDetail | null>(null);
   const [search, setSearch] = useState('');
@@ -66,56 +66,7 @@ export function PublicArchive() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e30513]">
-                <BookOpen className="h-6 w-6 text-white" />
-              </span>
-              <span>
-                <span className="block text-base font-semibold leading-tight text-gray-900">Mundo FESC</span>
-                <span className="block text-xs text-gray-500">Revista científica</span>
-              </span>
-            </Link>
-            <nav className="flex items-center gap-5 text-sm" aria-label="Acceso al sistema">
-              {user ? (
-                <>
-                  <span className="hidden text-gray-600 sm:inline">Hola, {user.nombre}</span>
-                  <Link
-                    to={getDashboardPath(user.role)}
-                    className="rounded-lg bg-[#e30513] px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700"
-                  >
-                    Panel de gestión
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      logout();
-                      navigate('/', { replace: true });
-                    }}
-                    className="text-gray-700 transition-colors hover:text-[#e30513]"
-                  >
-                    Cerrar sesión
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/register" className="text-gray-700 transition-colors hover:text-[#e30513]">Registrarse</Link>
-                  <Link to="/login" className="rounded-lg bg-[#e30513] px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700">Entrar</Link>
-                </>
-              )}
-            </nav>
-          </div>
-          <nav className="mt-4 flex flex-wrap items-center gap-x-5 text-sm" aria-label="Navegación principal">
-            <Link to="/" className="font-semibold text-[#e30513]">Inicio</Link>
-            <Link to="/" className="text-gray-700 transition-colors hover:text-[#e30513]">Actual</Link>
-            <Link to="/public/issues" className="text-gray-700 transition-colors hover:text-[#e30513]">Archivo histórico</Link>
-            <Link to="/public/search" className="text-gray-700 transition-colors hover:text-[#e30513]">Búsqueda avanzada</Link>
-            <Link to="/help" className="text-gray-700 transition-colors hover:text-[#e30513]">Centro de ayuda</Link>
-          </nav>
-        </div>
-      </header>
+      <PublicSiteHeader settings={settings} settingsError={settingsError} />
 
       <div className="mx-auto max-w-6xl px-4 py-6">
         <div className="mb-5 flex justify-end">
@@ -140,8 +91,23 @@ export function PublicArchive() {
               <span>{detail ? 'Número' : 'Archivos'}</span>
             </nav>
             <h1 className="mb-6 text-2xl font-bold text-slate-900">
-              {detail ? detail.issue.title || `Archivo histórico — ${issueLabel(detail.issue)}` : 'Archivos'}
+              {detail ? detail.issue.title || `Archivo histórico — ${issueLabel(detail.issue)}` : `Archivo de ${settings?.journal_name || 'la revista'}`}
             </h1>
+
+            {!id && settings?.featured_notice && (
+              <aside className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" aria-label="Aviso destacado">
+                {settings.featured_notice}
+              </aside>
+            )}
+            {!id && settings && (
+              <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h2 className="text-lg font-semibold text-slate-900">Sobre {settings.journal_name}</h2>
+                {settings.description && <p className="mt-2 text-sm leading-6 text-slate-600">{settings.description}</p>}
+                <Link to="/public/about" className="mt-3 inline-block text-sm font-semibold text-[#c9000c] hover:underline">
+                  Acerca de la revista
+                </Link>
+              </section>
+            )}
 
             {loading && <p className="text-slate-500" role="status">Cargando publicaciones...</p>}
             {error && <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700" role="alert">{error}</p>}
