@@ -31,6 +31,7 @@ import { PublicHelp } from './components/public-help';
 import { HelpManagement } from './components/help-management';
 import { SiteManagement } from './components/site-management';
 import { PublicJournalInfo } from './components/public-journal-info';
+import { UsersManagement } from './components/users-management';
 
 function UnknownRouteRedirect() {
   const { user } = useAuth();
@@ -181,6 +182,16 @@ function AdminSiteManagementPage() {
     <ProtectedRoute allowedRoles={['admin']}>
       <AdminLayout>
         <SiteManagement />
+      </AdminLayout>
+    </ProtectedRoute>
+  );
+}
+
+function AdminUsersManagementPage() {
+  return (
+    <ProtectedRoute allowedRoles={['admin']}>
+      <AdminLayout>
+        <UsersManagement />
       </AdminLayout>
     </ProtectedRoute>
   );
@@ -514,6 +525,10 @@ export const router = createBrowserRouter([
   {
     path: '/admin/portal',
     element: <AdminSiteManagementPage />,
+  },
+  {
+    path: '/admin/users',
+    element: <AdminUsersManagementPage />,
   },
   // Autor routes
   {

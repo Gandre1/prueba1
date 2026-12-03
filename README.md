@@ -660,6 +660,10 @@ El proyecto está diseñado para facilitar la migración:
    ```
    POST   /api/auth/login
    POST   /api/auth/register
+   GET    /api/users                         # Listar usuarios (solo administración)
+   POST   /api/users                         # Crear usuario sin enviar contraseñas desde el cliente
+   PUT    /api/users/:id                     # Actualizar nombre, apellidos, email y rol
+   PATCH  /api/users/:id/status              # Actualizar is_active: boolean
    GET    /api/submissions
    POST   /api/submissions
    GET    /api/submissions/:id
@@ -670,6 +674,15 @@ El proyecto está diseñado para facilitar la migración:
    GET    /api/notifications
    ...
    ```
+
+   La gestión de usuarios consume `GET /api/users` con respuesta `{ users: [...] }`.
+   Cada usuario incluye `id`, `nombre`, `apellidos`, `email`, `role` (`admin`,
+   `editor`, `reviewer` o `author`) e `is_active` (booleano o `0`/`1`). Las
+   operaciones de creación y actualización reciben los campos del formulario
+   (sin contraseña); el backend debe gestionar el establecimiento de credenciales
+   por un mecanismo seguro. La activación usa `PATCH /api/users/:id/status` con
+   `{ "is_active": true | false }`. El backend debe rechazar la auto-desactivación
+   y cualquier operación que deje el sistema sin administradores activos.
 
 ---
 

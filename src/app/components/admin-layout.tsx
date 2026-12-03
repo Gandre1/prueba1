@@ -304,6 +304,18 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             >
               Logs de auditoría
             </Link>
+            <Link
+              to="/admin/users"
+              onClick={() => setSidebarOpen(false)}
+              className={`block px-3 py-2 text-sm transition-colors ${
+                isActive('/admin/users')
+                  ? 'font-semibold'
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+              style={{ color: isActive('/admin/users') ? FESC_RED : undefined }}
+            >
+              Usuarios y roles
+            </Link>
           </div>
 
           {/* Sección: Comunicación */}
