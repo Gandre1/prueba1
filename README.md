@@ -660,9 +660,10 @@ El proyecto está diseñado para facilitar la migración:
    ```
    POST   /api/auth/login
    POST   /api/auth/register
-   GET    /api/users                         # Listar usuarios (solo administración)
-   POST   /api/users                         # Crear usuario sin enviar contraseñas desde el cliente
-   PUT    /api/users/:id                     # Actualizar nombre, apellidos, email y rol
+   GET    /api/users?page=1&limit=100        # Listar usuarios (solo administración; máximo 100)
+   POST   /api/users                         # Crear usuario con nombre, email, password y rol opcional
+   PUT    /api/users/:id                     # Actualizar nombre, apellidos, email y datos editables
+   PATCH  /api/users/:id/role                # Actualizar el rol
    PATCH  /api/users/:id/status              # Actualizar is_active: boolean
    GET    /api/submissions
    POST   /api/submissions
@@ -675,12 +676,18 @@ El proyecto está diseñado para facilitar la migración:
    ...
    ```
 
-   La gestión de usuarios consume `GET /api/users` con respuesta `{ users: [...] }`.
+   La gestión de usuarios consume `GET /api/users?page=1&limit=100` y recorre todas
+   las páginas. El backend también acepta los filtros opcionales `search`, `role`
+   e `is_active`; la respuesta es `{ users: [...], pagination: { page, limit,
+   total, totalPages } }`, donde `totalPages` es `0` si no hay usuarios.
    Cada usuario incluye `id`, `nombre`, `apellidos`, `email`, `role` (`admin`,
    `editor`, `reviewer` o `author`) e `is_active` (booleano o `0`/`1`). Las
-   operaciones de creación y actualización reciben los campos del formulario
-   (sin contraseña); el backend debe gestionar el establecimiento de credenciales
-   por un mecanismo seguro. La activación usa `PATCH /api/users/:id/status` con
+   creación envía `nombre`, `apellidos`, `email`, `password` y `role`; la contraseña
+   debe tener al menos 8 caracteres, con mayúscula, minúscula, número y carácter
+   especial. La actualización de datos usa `PUT /api/users/:id` con `nombre`,
+   `apellidos` y `email`; el rol se actualiza por separado con
+   `PATCH /api/users/:id/role` y `{ "role": "admin|editor|reviewer|author" }`.
+   La activación usa `PATCH /api/users/:id/status` con
    `{ "is_active": true | false }`. El backend debe rechazar la auto-desactivación
    y cualquier operación que deje el sistema sin administradores activos.
 

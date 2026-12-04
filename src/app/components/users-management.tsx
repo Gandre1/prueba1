@@ -25,12 +25,14 @@ import {
   getManagedUsers,
   setManagedUserActive,
   updateManagedUser,
+  updateManagedUserRole,
 } from '../../services/userManagementService';
 import type {
   ManagedUser,
-  ManagedUserPayload,
+  ManagedUserFields,
 } from '../../services/userManagementService';
 import type { UserRole } from '../../services/authService';
+import { getPasswordValidationError } from '../lib/password-validation';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 
@@ -39,6 +41,7 @@ interface UserForm {
   apellidos: string;
   email: string;
   role: UserRole;
+  password: string;
 }
 
 const EMPTY_FORM: UserForm = {
@@ -46,6 +49,7 @@ const EMPTY_FORM: UserForm = {
   apellidos: '',
   email: '',
   role: 'author',
+  password: '',
 };
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -140,16 +144,27 @@ export function UsersManagement() {
     event.preventDefault();
     if (saving) return;
 
-    const payload: ManagedUserPayload = {
+    const payload: ManagedUserFields = {
       nombre: form.nombre.trim(),
       apellidos: form.apellidos.trim(),
       email: form.email.trim(),
-      role: form.role,
     };
+    const password = form.password;
+    if (!editingUser) {
+      const passwordError = getPasswordValidationError(password);
+      if (passwordError) {
+        toast.error(passwordError);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       if (editingUser) {
         await updateManagedUser(editingUser.id, payload);
+        if (form.role !== editingUser.role) {
+          await updateManagedUserRole(editingUser.id, form.role);
+        }
         if (editingUser.id === currentUser?.id) {
           updateUser({
             nombre: payload.nombre,
@@ -160,7 +175,7 @@ export function UsersManagement() {
         }
         toast.success('Los datos del usuario se actualizaron.');
       } else {
-        await createManagedUser(payload);
+        await createManagedUser({ ...payload, role: form.role, password });
         toast.success('La cuenta se creó correctamente.');
       }
       setDialogOpen(false);
@@ -361,7 +376,7 @@ export function UsersManagement() {
             <DialogDescription>
               {editingUser
                 ? 'Actualiza los datos y el rol de acceso de esta cuenta.'
-                : 'Registra la cuenta. Las credenciales no se solicitan ni se muestran en este formulario.'}
+                : 'Registra la cuenta y define una contraseña inicial segura.'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
@@ -377,6 +392,22 @@ export function UsersManagement() {
               Correo electrónico
               <Input className="mt-1" type="email" required maxLength={255} value={form.email} onChange={(event) => updateForm('email', event.target.value)} />
             </label>
+            {!editingUser && (
+              <label className="block text-sm font-medium text-slate-700">
+                Contraseña inicial
+                <Input
+                  className="mt-1"
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={(event) => updateForm('password', event.target.value)}
+                />
+                <span className="mt-1 block text-xs font-normal text-slate-500">
+                  Mínimo 8 caracteres, con mayúscula, minúscula, número y carácter especial.
+                </span>
+              </label>
+            )}
             <label className="block text-sm font-medium text-slate-700">
               Rol
               <select

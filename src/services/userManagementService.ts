@@ -11,11 +11,15 @@ export interface ManagedUser {
   created_at?: string;
 }
 
-export interface ManagedUserPayload {
+export interface ManagedUserFields {
   nombre: string;
   apellidos: string;
   email: string;
+}
+
+export interface ManagedUserCreatePayload extends ManagedUserFields {
   role: UserRole;
+  password: string;
 }
 
 function isManagedUser(value: unknown): value is ManagedUser {
@@ -38,15 +42,37 @@ function readManagedUser(value: unknown): ManagedUser {
 }
 
 export async function getManagedUsers(): Promise<ManagedUser[]> {
-  const response = await apiFetch<{ users: unknown }>('/users');
-  if (!Array.isArray(response.users)) {
+  const firstPage = await apiFetch<{ users: unknown; pagination: unknown }>(
+    '/users?page=1&limit=100'
+  );
+  if (!Array.isArray(firstPage.users)) {
     throw new Error('El servidor devolvió una lista de usuarios no válida.');
   }
-  return response.users.map(readManagedUser);
+  const users = firstPage.users.map(readManagedUser);
+  const pagination = firstPage.pagination;
+  if (
+    !pagination ||
+    typeof pagination !== 'object' ||
+    !('totalPages' in pagination) ||
+    typeof pagination.totalPages !== 'number' ||
+    !Number.isInteger(pagination.totalPages) ||
+    pagination.totalPages < 0
+  ) {
+    throw new Error('El servidor devolvió información de paginación no válida.');
+  }
+
+  for (let page = 2; page <= pagination.totalPages; page += 1) {
+    const response = await apiFetch<{ users: unknown }>(`/users?page=${page}&limit=100`);
+    if (!Array.isArray(response.users)) {
+      throw new Error('El servidor devolvió una lista de usuarios no válida.');
+    }
+    users.push(...response.users.map(readManagedUser));
+  }
+  return users;
 }
 
 export async function createManagedUser(
-  payload: ManagedUserPayload
+  payload: ManagedUserCreatePayload
 ): Promise<void> {
   await apiFetch<{ message: string; user: unknown }>('/users', {
     method: 'POST',
@@ -56,13 +82,26 @@ export async function createManagedUser(
 
 export async function updateManagedUser(
   id: string,
-  payload: ManagedUserPayload
+  payload: ManagedUserFields
 ): Promise<void> {
   await apiFetch<{ message: string; user: unknown }>(
     `/users/${encodeURIComponent(id)}`,
     {
       method: 'PUT',
       body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function updateManagedUserRole(
+  id: string,
+  role: UserRole
+): Promise<void> {
+  await apiFetch<{ message: string; user: unknown }>(
+    `/users/${encodeURIComponent(id)}/role`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
     }
   );
 }
