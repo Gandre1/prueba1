@@ -117,6 +117,9 @@ export const translations: Translations = {
   'language.spanish': { es: 'Español', en: 'Spanish' },
   'language.english': { es: 'Inglés', en: 'English' },
   'language.select': { es: 'Seleccionar idioma', en: 'Select language' },
+  'public.userMenu.dashboard': { es: 'Ir al panel', en: 'Go to dashboard' },
+  'public.userMenu.logout': { es: 'Cerrar sesión', en: 'Log out' },
+  'public.userMenu.language': { es: 'Idioma', en: 'Language' },
 
   // Layouts - Sidebar titles
   'layout.adminPanel': { es: 'Panel de administrador', en: 'Administrator Panel' },

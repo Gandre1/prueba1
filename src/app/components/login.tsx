@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { getDashboardPath, useAuth } from './auth-context';
+import { useAuth } from './auth-context';
 import { LanguageSelector } from './language-selector';
 import { i18n } from '../lib/i18n';
 import axios from 'axios';
@@ -36,8 +36,8 @@ export function Login() {
 
     setIsSubmitting(true);
     try {
-      const loggedUser = await login(email.trim(), password);
-      navigate(getDashboardPath(loggedUser.role), { replace: true });
+      await login(email.trim(), password);
+      navigate('/', { replace: true });
     } catch (requestError) {
       const message = axios.isAxiosError<{ message?: string }>(requestError)
         ? requestError.response?.data?.message || i18n.t('login.incorrectCredentials')
