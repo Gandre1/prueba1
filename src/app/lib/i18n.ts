@@ -165,6 +165,11 @@ export const translations: Translations = {
 
   // Menu items - Tools
   'menu.administration': { es: 'Administración', en: 'Administration' },
+  'menu.emailTemplates': { es: 'Plantillas de correo', en: 'Email Templates' },
+  'menu.auditLogs': { es: 'Logs de auditoría', en: 'Audit Logs' },
+  'menu.siteManagement': { es: 'Gestión del sitio', en: 'Site Management' },
+  'menu.helpCenter': { es: 'Centro de ayuda', en: 'Help Center' },
+  'menu.viewPublicPortal': { es: 'Ver portal público', en: 'View Public Portal' },
 
   // Menu items - Communication
   'menu.messaging': { es: 'Mensajería', en: 'Messaging' },

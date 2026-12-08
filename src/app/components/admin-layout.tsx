@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogOut, BookOpen, Menu, X } from 'lucide-react';
+import { ChevronDown, LogOut, BookOpen, Menu, X } from 'lucide-react';
 import { NotificationBell } from './notification-bell';
 import { LanguageSelector } from './language-selector';
 import { useAuth } from './auth-context';
@@ -12,12 +12,92 @@ interface AdminLayoutProps {
 
 const FESC_RED = '#e30513';
 
+type AdminRole = 'admin' | 'editor' | 'reviewer' | 'author';
+
+interface AdminNavigationItem {
+  labelKey: string;
+  href: string;
+  roles: AdminRole[];
+  external?: boolean;
+}
+
+interface AdminNavigationGroup {
+  id: string;
+  labelKey: string;
+  items: AdminNavigationItem[];
+}
+
+const adminNavigationGroups: AdminNavigationGroup[] = [
+  {
+    id: 'submissions',
+    labelKey: 'menu.submissions',
+    items: [
+      { labelKey: 'menu.newSubmission', href: '/admin/new-submission', roles: ['admin'] },
+      { labelKey: 'menu.allSubmissions', href: '/admin/submissions', roles: ['admin'] },
+      { labelKey: 'menu.issues', href: '/admin/numeros', roles: ['admin'] },
+    ],
+  },
+  {
+    id: 'statistics',
+    labelKey: 'menu.statistics',
+    items: [
+      { labelKey: 'menu.articles', href: '/admin/statistics/articulos', roles: ['admin'] },
+      { labelKey: 'menu.issues', href: '/admin/statistics/numeros', roles: ['admin'] },
+      { labelKey: 'menu.magazine', href: '/admin/statistics/revista', roles: ['admin'] },
+      { labelKey: 'menu.editorialActivity', href: '/admin/statistics/actividad-editorial', roles: ['admin'] },
+      { labelKey: 'menu.users', href: '/admin/statistics/usuarios', roles: ['admin'] },
+      { labelKey: 'menu.reviewReport', href: '/admin/statistics/informe-revision', roles: ['admin'] },
+      { labelKey: 'menu.views', href: '/admin/statistics/vistas', roles: ['admin'] },
+    ],
+  },
+  {
+    id: 'tools',
+    labelKey: 'menu.tools',
+    items: [
+      { labelKey: 'menu.emailTemplates', href: '/admin/plantillas-correo', roles: ['admin'] },
+      { labelKey: 'menu.auditLogs', href: '/admin/audit-logs', roles: ['admin'] },
+      { labelKey: 'menu.usersRoles', href: '/admin/users', roles: ['admin'] },
+      { labelKey: 'menu.siteManagement', href: '/admin/portal', roles: ['admin'] },
+      { labelKey: 'menu.helpCenter', href: '/admin/help', roles: ['admin'] },
+      { labelKey: 'menu.viewPublicPortal', href: '/', roles: ['admin'], external: true },
+    ],
+  },
+  {
+    id: 'communication',
+    labelKey: 'menu.communication',
+    items: [
+      { labelKey: 'menu.messaging', href: '/admin/mensajeria', roles: ['admin'] },
+    ],
+  },
+  {
+    id: 'profile',
+    labelKey: 'menu.profile',
+    items: [
+      { labelKey: 'menu.myProfile', href: '/admin/profile', roles: ['admin'] },
+    ],
+  },
+];
+
+function getActiveNavigationGroup(pathname: string) {
+  return adminNavigationGroups.find(group =>
+    group.items.some(item => !item.external && pathname.startsWith(item.href)),
+  )?.id ?? null;
+}
+
 export function AdminLayout({ children }: AdminLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [expandedGroup, setExpandedGroup] = useState(() => getActiveNavigationGroup(location.pathname));
   const [, forceUpdate] = useState({});
   const { user, logout } = useAuth();
+
+  useEffect(() => {
+    const activeGroup = getActiveNavigationGroup(location.pathname);
+    if (activeGroup) {
+      setExpandedGroup(activeGroup);
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleLanguageChange = () => {
@@ -83,282 +163,67 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </Link>
         </div>
 
-        <nav className="flex-1 p-4 space-y-6 overflow-y-auto h-[calc(100vh-240px)]">
-          {/* Sección: Envíos */}
-          <div>
-            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
-              {i18n.t('menu.submissions')}
-            </h3>
-            <Link
-              to="/admin/new-submission"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/new-submission')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/new-submission') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.newSubmission')}
-            </Link>
-            <Link
-              to="/admin/submissions"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/submissions')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/submissions') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.allSubmissions')}
-            </Link>
-            <Link
-              to="/admin/numeros"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/numeros')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/numeros') ? FESC_RED : undefined }}
-            >
-              {i18n.t('menu.issues')}
-            </Link>
-          </div>
+        <nav className="flex-1 p-4 space-y-3 overflow-y-auto h-[calc(100vh-240px)]">
+          {adminNavigationGroups.map(group => {
+            const items = group.items.filter(item => user && item.roles.includes(user.role));
+            if (items.length === 0) {
+              return null;
+            }
 
-          {/* Sección: Portal público */}
-          <div>
-            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
-              Portal público
-            </h3>
-            <Link
-              to="/admin/portal"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/portal')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/portal') ? FESC_RED : undefined }}
-            >
-              Gestión del sitio
-            </Link>
-            <Link
-              to="/admin/help"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/help')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/help') ? FESC_RED : undefined }}
-            >
-              Centro de ayuda
-            </Link>
-            <a
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-              className="block px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900"
-            >
-              Ver portal público
-            </a>
-          </div>
+            const isExpanded = expandedGroup === group.id;
+            const contentId = `admin-navigation-${group.id}`;
 
-          {/* Sección: Estadísticas */}
-          <div>
-            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
-              {i18n.t('menu.statistics')}
-            </h3>
-            <Link
-              to="/admin/statistics/articulos"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/articulos')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/articulos') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.articles')}
-            </Link>
-            <Link
-              to="/admin/statistics/numeros"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/numeros')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/numeros') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.issues')}
-            </Link>
-            <Link
-              to="/admin/statistics/revista"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/revista')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/revista') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.magazine')}
-            </Link>
-            <Link
-              to="/admin/statistics/actividad-editorial"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/actividad-editorial')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/actividad-editorial') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.editorialActivity')}
-            </Link>
-            <Link
-              to="/admin/statistics/usuarios"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/usuarios')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/usuarios') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.users')}
-            </Link>
-            <Link
-              to="/admin/statistics/informe-revision"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/informe-revision')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/informe-revision') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.reviewReport')}
-            </Link>
-            <Link
-              to="/admin/statistics/vistas"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/statistics/vistas')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/statistics/vistas') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.views')}
-            </Link>
-          </div>
+            return (
+              <section key={group.id}>
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={contentId}
+                    onClick={() => setExpandedGroup(isExpanded ? null : group.id)}
+                    className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-900 hover:bg-gray-100"
+                  >
+                    {i18n.t(group.labelKey)}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-4 w-4 transition-transform ${isExpanded ? '' : '-rotate-90'}`}
+                    />
+                  </button>
+                </h3>
+                <div id={contentId} hidden={!isExpanded} className="mt-1">
+                  {items.map(item => {
+                    const active = !item.external && isActive(item.href);
+                    const className = `block px-3 py-2 text-sm transition-colors ${
+                      active ? 'font-semibold' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
+                    }`;
 
-          {/* Sección: Herramientas */}
-          <div>
-            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
-              {i18n.t('menu.tools')}
-            </h3>
-            <Link
-              to="/admin/plantillas-correo"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/plantillas-correo')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/plantillas-correo') ? FESC_RED : undefined }}
-            >
-              Plantillas de correo
-            </Link>
-            <Link
-              to="/admin/audit-logs"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/audit-logs')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/audit-logs') ? FESC_RED : undefined }}
-            >
-              Logs de auditoría
-            </Link>
-            <Link
-              to="/admin/users"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/users')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{ color: isActive('/admin/users') ? FESC_RED : undefined }}
-            >
-              Usuarios y roles
-            </Link>
-          </div>
-
-          {/* Sección: Comunicación */}
-          <div>
-            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
-              {i18n.t('menu.communication')}
-            </h3>
-            <Link
-              to="/admin/mensajeria"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/mensajeria')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/mensajeria') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.messaging')}
-            </Link>
-          </div>
-
-          {/* Sección: Perfil */}
-          <div>
-            <h3 className="px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider mb-2">
-              {i18n.t('menu.profile')}
-            </h3>
-            <Link
-              to="/admin/profile"
-              onClick={() => setSidebarOpen(false)}
-              className={`block px-3 py-2 text-sm transition-colors ${
-                isActive('/admin/profile')
-                  ? 'font-semibold'
-                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-              }`}
-              style={{
-                color: isActive('/admin/profile') ? FESC_RED : undefined,
-              }}
-            >
-              {i18n.t('menu.myProfile')}
-            </Link>
-          </div>
+                    return item.external ? (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={className}
+                        onClick={() => setSidebarOpen(false)}
+                      >
+                        {i18n.t(item.labelKey)}
+                      </a>
+                    ) : (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        onClick={() => setSidebarOpen(false)}
+                        className={className}
+                        style={{ color: active ? FESC_RED : undefined }}
+                      >
+                        {i18n.t(item.labelKey)}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
         </nav>
 
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 bg-white">
