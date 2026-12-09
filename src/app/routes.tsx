@@ -32,6 +32,8 @@ import { HelpManagement } from './components/help-management';
 import { SiteManagement } from './components/site-management';
 import { PublicJournalInfo } from './components/public-journal-info';
 import { UsersManagement } from './components/users-management';
+import { PublicVisitTracker } from './components/public-visit-tracker';
+import { PublicStatisticsPage } from './components/public-statistics-page';
 
 function UnknownRouteRedirect() {
   const { user } = useAuth();
@@ -419,31 +421,35 @@ function RevisorMensajeriaPage() {
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <PublicArchive />,
+    element: <PublicVisitTracker><PublicArchive /></PublicVisitTracker>,
   },
   {
     path: '/public/issues',
-    element: <PublicArchive />,
+    element: <PublicVisitTracker><PublicArchive /></PublicVisitTracker>,
   },
   {
     path: '/public/issues/:id',
-    element: <PublicArchive />,
+    element: <PublicVisitTracker><PublicArchive /></PublicVisitTracker>,
   },
   {
     path: '/public/search',
-    element: <PublicSearch />,
+    element: <PublicVisitTracker><PublicSearch /></PublicVisitTracker>,
   },
   {
     path: '/public/about',
-    element: <PublicJournalInfo />,
+    element: <PublicVisitTracker><PublicJournalInfo /></PublicVisitTracker>,
+  },
+  {
+    path: '/public/statistics',
+    element: <PublicVisitTracker><PublicStatisticsPage /></PublicVisitTracker>,
   },
   {
     path: '/public/submissions/:id',
-    element: <PublicSubmissionDetailPage />,
+    element: <PublicVisitTracker><PublicSubmissionDetailPage /></PublicVisitTracker>,
   },
   {
     path: '/help',
-    element: <PublicHelp />,
+    element: <PublicVisitTracker><PublicHelp /></PublicVisitTracker>,
   },
   {
     path: '/login',

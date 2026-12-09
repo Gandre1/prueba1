@@ -83,7 +83,7 @@ export function PublicArchive() {
           </label>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
+        <div>
           <div>
             <nav className="mb-4 text-sm text-[#e30513]" aria-label="Migas de pan">
               <Link to="/" className="hover:underline">Inicio</Link>
@@ -108,7 +108,6 @@ export function PublicArchive() {
                 </Link>
               </section>
             )}
-
             {loading && <p className="text-slate-500" role="status">Cargando publicaciones...</p>}
             {error && <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700" role="alert">{error}</p>}
 
@@ -181,13 +180,6 @@ export function PublicArchive() {
         )}
           </div>
 
-          <aside className="rounded-lg border border-slate-200 bg-white p-5" aria-label="Opciones del sitio">
-            <h2 className="text-base font-bold text-slate-700">Idioma</h2>
-            <nav className="mt-3 flex flex-col gap-2 text-sm text-[#1d5d9b]">
-              <span>English</span>
-              <span>Español</span>
-            </nav>
-          </aside>
         </div>
       </div>
     </main>

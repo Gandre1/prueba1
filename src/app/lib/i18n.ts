@@ -120,6 +120,7 @@ export const translations: Translations = {
   'public.userMenu.dashboard': { es: 'Ir al panel', en: 'Go to dashboard' },
   'public.userMenu.logout': { es: 'Cerrar sesión', en: 'Log out' },
   'public.userMenu.language': { es: 'Idioma', en: 'Language' },
+  'public.statistics': { es: 'Estadísticas', en: 'Statistics' },
 
   // Layouts - Sidebar titles
   'layout.adminPanel': { es: 'Panel de administrador', en: 'Administrator Panel' },
@@ -162,6 +163,29 @@ export const translations: Translations = {
   'menu.reviewReport': { es: 'Informe de revisión', en: 'Review Report' },
   'menu.views': { es: 'Vistas', en: 'Views' },
   'menu.geographicDistribution': { es: 'Distribución geográfica', en: 'Geographic Distribution' },
+  // Estadísticas de visitas
+  'visits.title': { es: 'Visitas a la página', en: 'Page Visits' },
+  'visits.total': { es: 'Visitas totales', en: 'Total visits' },
+  'visits.mainCountry': { es: 'País principal', en: 'Top country' },
+  'visits.mainDevice': { es: 'Dispositivo principal', en: 'Top device' },
+  'visits.deviceCategories': { es: 'Categoría de dispositivo', en: 'Device category' },
+  'visits.topCountries': { es: 'Países principales', en: 'Top countries' },
+  'visits.topLanguages': { es: 'Idiomas principales', en: 'Top languages' },
+  'visits.locationSummary': { es: 'Ubicación e idioma', en: 'Location and language' },
+  'visits.countryCity': { es: 'País / ciudad', en: 'Country / city' },
+  'visits.language': { es: 'Idioma', en: 'Language' },
+  'visits.views': { es: 'Visitas', en: 'Visits' },
+  'visits.desktop': { es: 'Escritorio', en: 'Desktop' },
+  'visits.mobile': { es: 'Móvil', en: 'Mobile' },
+  'visits.tablet': { es: 'Tableta', en: 'Tablet' },
+  'visits.unknown': { es: 'No disponible', en: 'Not available' },
+  'visits.noData': { es: 'No hay datos disponibles para mostrar aún.', en: 'No data available to show yet.' },
+  'visits.mapTitle': { es: 'Visitas alrededor del mundo', en: 'Visits around the world' },
+  'visits.mapDescription': { es: 'Ubicación aproximada según la conexión.', en: 'Approximate location based on the connection.' },
+  'visits.communityTitle': { es: 'Nuestra comunidad lectora', en: 'Our readership community' },
+  'visits.communityDescription': { es: 'Conoce cómo nos visita la comunidad de Mundo FESC.', en: 'See how the Mundo FESC community visits us.' },
+  'visits.publicUnavailable': { es: 'Las estadísticas no están disponibles en este momento.', en: 'Statistics are not available right now.' },
+  'visits.totalRecent': { es: 'En los últimos 30 días', en: 'In the last 30 days' },
 
   // Menu items - Tools
   'menu.administration': { es: 'Administración', en: 'Administration' },

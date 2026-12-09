@@ -54,6 +54,38 @@ export interface PublicArticleMetrics {
   downloads: number;
 }
 
+export interface PageVisitsSummary {
+  totalVisits: number;
+  visitsLast30Days: number;
+  countries: { country: string; views: number }[];
+  cities: { country: string | null; city: string; views: number }[];
+  devices: { device: 'desktop' | 'mobile' | 'tablet'; views: number }[];
+  languages: { language: string; views: number }[];
+  locations: {
+    country: string | null;
+    city: string | null;
+    language: string | null;
+    views: number;
+  }[];
+}
+
+export async function getPublicVisitSummary(): Promise<PageVisitsSummary> {
+  return apiFetch<PageVisitsSummary>('/public/visits');
+}
+
+export async function recordPublicVisit(path: string): Promise<void> {
+  const response = await fetch(`${API_URL}/public/visits`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Bypass-Tunnel-Reminder': 'true',
+    },
+    body: JSON.stringify({ path }),
+    keepalive: true,
+  });
+  if (!response.ok) throw new Error(`No fue posible registrar la visita: ${response.status}`);
+}
+
 export function getScieloXmlUrl(submissionId: string): string {
   return `${API_URL}/public/submissions/${encodeURIComponent(submissionId)}/export/scielo-xml`;
 }

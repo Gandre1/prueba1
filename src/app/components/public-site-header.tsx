@@ -20,6 +20,7 @@ const navigation = [
   { to: '/public/issues', label: 'Archivo' },
   { to: '/public/search', label: 'Búsqueda' },
   { to: '/public/about', label: 'Acerca de' },
+  { to: '/public/statistics', label: 'Estadísticas', labelKey: 'public.statistics' },
   { to: '/help', label: 'Ayuda' },
 ];
 
@@ -108,7 +109,7 @@ export function PublicSiteHeader({
             </nav>
           </div>
           <nav className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" aria-label="Navegación principal">
-            {navigation.map(({ to, label }) => {
+            {navigation.map(({ to, label, labelKey }) => {
               const active = to === '/'
                 ? location.pathname === '/'
                 : location.pathname === to || location.pathname.startsWith(`${to}/`);
@@ -119,7 +120,7 @@ export function PublicSiteHeader({
                   aria-current={active ? 'page' : undefined}
                   className={active ? 'font-semibold text-[#e30513]' : 'text-gray-700 transition-colors hover:text-[#e30513]'}
                 >
-                  {label}
+                  {labelKey ? i18n.t(labelKey) : label}
                 </Link>
               );
             })}
