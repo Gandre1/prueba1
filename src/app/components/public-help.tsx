@@ -7,24 +7,25 @@ import {
 } from '../../services/helpService';
 import { PublicSiteHeader } from './public-site-header';
 import { usePublicSiteSettings } from './use-public-site-settings';
+import { i18n, useLanguage } from '../lib/i18n';
 
 const typeLabels: Record<HelpContentType, string> = {
-  faq: 'Preguntas frecuentes',
-  guide: 'Guías',
-  policy: 'Políticas',
+  faq: 'public.help.type.faq',
+  guide: 'public.help.type.guides',
+  policy: 'public.help.type.policies',
 };
 
 const audienceLabels = {
-  author: 'Autores',
-  reviewer: 'Revisores',
-  editor: 'Editores',
+  author: 'public.help.audience.author',
+  reviewer: 'public.help.audience.reviewer',
+  editor: 'public.help.audience.editor',
 } as const;
 
 const typeFilters: Array<{ value: HelpContentType | 'all'; label: string }> = [
-  { value: 'all', label: 'Todo el contenido' },
-  { value: 'faq', label: 'FAQs' },
-  { value: 'guide', label: 'Guías' },
-  { value: 'policy', label: 'Políticas' },
+  { value: 'all', label: 'public.help.filter.all' },
+  { value: 'faq', label: 'public.help.filter.faq' },
+  { value: 'guide', label: 'public.help.type.guides' },
+  { value: 'policy', label: 'public.help.type.policies' },
 ];
 
 function FilterButton({
@@ -53,6 +54,7 @@ function FilterButton({
 }
 
 export function PublicHelp() {
+  useLanguage();
   const { settings, error: settingsError } = usePublicSiteSettings();
   const [items, setItems] = useState<HelpContent[]>([]);
   const [search, setSearch] = useState('');
@@ -70,7 +72,7 @@ export function PublicHelp() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(cause instanceof Error ? cause.message : 'No fue posible cargar el centro de ayuda.');
+          setError(cause instanceof Error ? cause.message : i18n.t('public.help.loadError'));
         }
       })
       .finally(() => {
@@ -110,28 +112,28 @@ export function PublicHelp() {
 
       <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
         <section className="mb-8 rounded-2xl bg-white px-6 py-8 shadow-sm sm:px-10 sm:py-10">
-          <p className="text-sm font-semibold uppercase tracking-wide text-[#e30513]">Estamos para ayudarte</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Centro de ayuda</h1>
+          <p className="text-sm font-semibold uppercase tracking-wide text-[#e30513]">{i18n.t('public.help.intro')}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{i18n.t('public.help.title')}</h1>
           <p className="mt-3 max-w-2xl text-slate-600">
-            Encuentra respuestas, políticas y guías para publicar y colaborar con {settings?.journal_name || 'la revista'}.
+            {i18n.t('public.help.description')} {settings?.journal_name || i18n.t('public.archive.journal')}.
           </p>
           <label className="mt-6 flex max-w-3xl items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 shadow-sm focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100">
             <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
-            <span className="sr-only">Buscar en el centro de ayuda</span>
+            <span className="sr-only">{i18n.t('public.help.searchLabel')}</span>
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por pregunta o palabra clave..."
+              placeholder={i18n.t('public.help.searchPlaceholder')}
               className="w-full bg-transparent text-slate-900 outline-none placeholder:text-slate-400"
             />
           </label>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-label="Filtros de ayuda">
+        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-label={i18n.t('public.help.filters')}>
           <div className="space-y-5">
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-slate-800">Tipo de contenido</h2>
+              <h2 className="mb-2 text-sm font-semibold text-slate-800">{i18n.t('public.help.type')}</h2>
               <div className="flex flex-wrap gap-2">
                 {typeFilters.map((filter) => (
                   <FilterButton
@@ -139,7 +141,7 @@ export function PublicHelp() {
                     active={selectedType === filter.value}
                     onClick={() => setSelectedType(filter.value)}
                   >
-                    {filter.label}
+                    {i18n.t(filter.label)}
                   </FilterButton>
                 ))}
               </div>
@@ -147,10 +149,10 @@ export function PublicHelp() {
 
             {categories.length > 0 && (
               <div>
-                <h2 className="mb-2 text-sm font-semibold text-slate-800">Categoría</h2>
+                <h2 className="mb-2 text-sm font-semibold text-slate-800">{i18n.t('public.help.category')}</h2>
                 <div className="flex flex-wrap gap-2">
                   <FilterButton active={selectedCategory === 'all'} onClick={() => setSelectedCategory('all')}>
-                    Todas
+                    {i18n.t('public.help.all')}
                   </FilterButton>
                   {categories.map((category) => (
                     <FilterButton
@@ -166,10 +168,10 @@ export function PublicHelp() {
             )}
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-slate-800">Dirigido a</h2>
+              <h2 className="mb-2 text-sm font-semibold text-slate-800">{i18n.t('public.help.audience')}</h2>
               <div className="flex flex-wrap gap-2">
                 <FilterButton active={selectedAudience === 'all'} onClick={() => setSelectedAudience('all')}>
-                  Todos
+                  {i18n.t('common.all')}
                 </FilterButton>
                 {(Object.keys(audienceLabels) as Array<keyof typeof audienceLabels>).map((audience) => (
                   <FilterButton
@@ -177,7 +179,7 @@ export function PublicHelp() {
                     active={selectedAudience === audience}
                     onClick={() => setSelectedAudience(audience)}
                   >
-                    {audienceLabels[audience]}
+                    {i18n.t(audienceLabels[audience])}
                   </FilterButton>
                 ))}
               </div>
@@ -185,13 +187,13 @@ export function PublicHelp() {
           </div>
         </section>
 
-        {loading && <p className="py-8 text-center text-slate-500" role="status">Cargando contenidos de ayuda...</p>}
+        {loading && <p className="py-8 text-center text-slate-500" role="status">{i18n.t('public.help.loading')}</p>}
         {error && <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700" role="alert">{error}</p>}
 
         {!loading && !error && (
-          <section aria-label="Contenidos de ayuda">
+          <section aria-label={i18n.t('public.help.contents')}>
             <p className="mb-4 text-sm text-slate-500" aria-live="polite">
-              {filteredItems.length} {filteredItems.length === 1 ? 'resultado' : 'resultados'}
+              {filteredItems.length} {i18n.t(filteredItems.length === 1 ? 'public.help.result' : 'public.help.results')}
             </p>
             {filteredItems.length > 0 ? (
               <div className="space-y-3">
@@ -202,7 +204,7 @@ export function PublicHelp() {
                         <span>
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-[#c9000c]">
-                              {typeLabels[item.content_type]}
+                              {i18n.t(typeLabels[item.content_type])}
                             </span>
                             <span className="text-xs font-medium text-slate-500">{item.category}</span>
                           </span>
@@ -219,8 +221,8 @@ export function PublicHelp() {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-                <h2 className="font-semibold text-slate-800">No encontramos resultados</h2>
-                <p className="mt-2 text-sm text-slate-500">Prueba con otras palabras o cambia los filtros.</p>
+                <h2 className="font-semibold text-slate-800">{i18n.t('public.help.emptyTitle')}</h2>
+                <p className="mt-2 text-sm text-slate-500">{i18n.t('public.help.emptyDescription')}</p>
               </div>
             )}
           </section>

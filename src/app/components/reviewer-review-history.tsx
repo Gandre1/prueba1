@@ -9,13 +9,7 @@ import {
   submissionService,
 } from '../../services/submissionService';
 import { useAuth } from './auth-context';
-
-const RECOMMENDATION_LABELS: Record<ReviewerRecommendation, string> = {
-  aceptar: 'Aceptar',
-  revisiones_menores: 'Aceptar con revisiones menores',
-  revisiones_mayores: 'Solicitar revisiones mayores',
-  rechazar: 'Rechazar',
-};
+import { useLanguage } from '../lib/i18n';
 
 function getEditorComments(value: StructuredReviewerComments | string | null): StructuredReviewerComments {
   const empty = {
@@ -44,13 +38,22 @@ function getEditorComments(value: StructuredReviewerComments | string | null): S
   }
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return 'Fecha no disponible';
-  return new Date(value.replace(' ', 'T')).toLocaleString('es-ES');
+function formatDate(value: string | null, locale: string): string {
+  if (!value) return '';
+  return new Date(value.replace(' ', 'T')).toLocaleString(locale);
 }
 
 export function ReviewerReviewHistory() {
   const { user } = useAuth();
+  const language = useLanguage();
+  const text = (es: string, en: string) => language === 'es' ? es : en;
+  const locale = language === 'es' ? 'es-ES' : 'en-US';
+  const recommendationLabels: Record<ReviewerRecommendation, string> = {
+    aceptar: text('Aceptar', 'Accept'),
+    revisiones_menores: text('Aceptar con revisiones menores', 'Accept with minor revisions'),
+    revisiones_mayores: text('Solicitar revisiones mayores', 'Request major revisions'),
+    rechazar: text('Rechazar', 'Reject'),
+  };
   const [reviews, setReviews] = useState<ReviewerReviewHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function ReviewerReviewHistory() {
       .catch((cause: unknown) => {
         if (active) {
           console.error('Error al cargar el historial de dictámenes:', cause);
-          setError(cause instanceof Error ? cause.message : 'No fue posible cargar el historial.');
+          setError(cause instanceof Error ? cause.message : text('No fue posible cargar el historial.', 'Could not load the history.'));
         }
       })
       .finally(() => {
@@ -89,7 +92,7 @@ export function ReviewerReviewHistory() {
         download
       );
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible abrir el archivo de anotaciones.');
+      toast.error(cause instanceof Error ? cause.message : text('No fue posible abrir el archivo de anotaciones.', 'Could not open the annotated file.'));
     } finally {
       setActiveAttachment(null);
     }
@@ -100,10 +103,10 @@ export function ReviewerReviewHistory() {
       <header>
         <h1 className="flex items-center gap-2 text-3xl font-semibold text-gray-900">
           <History className="h-7 w-7 text-red-700" />
-          Historial de dictámenes
+          {text('Historial de dictámenes', 'Review history')}
         </h1>
         <p className="mt-2 text-sm text-gray-600">
-          Consulta las evaluaciones que ya enviaste, sus comentarios y los archivos con anotaciones.
+          {text('Consulta las evaluaciones que ya enviaste, sus comentarios y los archivos con anotaciones.', 'Review the evaluations you have submitted, their comments, and annotated files.')}
         </p>
       </header>
 
@@ -114,22 +117,22 @@ export function ReviewerReviewHistory() {
       )}
       {loading ? (
         <p role="status" className="rounded-lg border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-          Cargando historial...
+          {text('Cargando historial...', 'Loading history...')}
         </p>
       ) : !error && reviews.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-10 text-center">
           <History className="mx-auto mb-3 h-10 w-10 text-gray-400" />
-          <p className="text-sm text-gray-600">Aún no has enviado dictámenes.</p>
+          <p className="text-sm text-gray-600">{text('Aún no has enviado dictámenes.', 'You have not submitted any reviews yet.')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {reviews.map((review) => {
             const editorComments = getEditorComments(review.comentarios_editor);
             const commentSections: [string, string][] = [
-              ['Fortalezas y aportes', editorComments.fortalezas],
-              ['Debilidades y aspectos por mejorar', editorComments.debilidades],
-              ['Observaciones sobre metodología', editorComments.metodologia],
-              ['Recomendación confidencial al editor', editorComments.comentario_confidencial],
+              [text('Fortalezas y aportes', 'Strengths and contributions'), editorComments.fortalezas],
+              [text('Debilidades y aspectos por mejorar', 'Weaknesses and areas for improvement'), editorComments.debilidades],
+              [text('Observaciones sobre metodología', 'Methodology comments'), editorComments.metodologia],
+              [text('Recomendación confidencial al editor', 'Confidential recommendation to the editor'), editorComments.comentario_confidencial],
             ].filter(([, comment]) => Boolean(comment.trim()));
 
             return (
@@ -137,26 +140,26 @@ export function ReviewerReviewHistory() {
                 <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <h2 className="text-lg font-semibold text-gray-900">
-                      {review.titulo || 'Manuscrito sin título'}
+                      {review.titulo || text('Manuscrito sin título', 'Untitled manuscript')}
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      {review.seccion || 'Sin sección'} · Enviado: {formatDate(review.fecha_dictamen)}
+                      {review.seccion || text('Sin sección', 'No section')} · {text('Enviado:', 'Submitted:')} {formatDate(review.fecha_dictamen, locale) || text('Fecha no disponible', 'Date unavailable')}
                     </p>
                   </div>
                   <span className="w-fit rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                    {(review.recomendacion && RECOMMENDATION_LABELS[review.recomendacion]) || 'Dictamen enviado'}
+                    {(review.recomendacion && recommendationLabels[review.recomendacion]) || text('Dictamen enviado', 'Review submitted')}
                   </span>
                 </div>
 
                 <section className="mt-4">
-                  <h2 className="text-xs font-bold uppercase text-gray-700">Comentarios para el autor</h2>
+                  <h2 className="text-xs font-bold uppercase text-gray-700">{text('Comentarios para el autor', 'Comments for the author')}</h2>
                   <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-gray-800">
-                    {review.comentarios_autor || 'Sin comentarios registrados.'}
+                    {review.comentarios_autor || text('Sin comentarios registrados.', 'No comments recorded.')}
                   </p>
                 </section>
 
                 <section className="mt-4 rounded-md border border-amber-200 bg-amber-50/60 p-4">
-                  <h2 className="text-xs font-bold uppercase text-amber-950">Comentarios confidenciales para el editor</h2>
+                  <h2 className="text-xs font-bold uppercase text-amber-950">{text('Comentarios confidenciales para el editor', 'Confidential comments for the editor')}</h2>
                   {commentSections.length ? (
                     <div className="mt-3 space-y-3">
                       {commentSections.map(([label, comment]) => (
@@ -167,7 +170,7 @@ export function ReviewerReviewHistory() {
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-2 text-sm text-gray-600">Sin comentarios confidenciales.</p>
+                    <p className="mt-2 text-sm text-gray-600">{text('Sin comentarios confidenciales.', 'No confidential comments.')}</p>
                   )}
                 </section>
 
@@ -193,7 +196,7 @@ export function ReviewerReviewHistory() {
                           {activeAttachment === String(review.id)
                             ? <Loader2 className="h-4 w-4 animate-spin" />
                             : <Eye className="h-4 w-4" />}
-                          Ver PDF
+                          {text('Ver PDF', 'View PDF')}
                         </button>
                       )}
                       <button
@@ -203,7 +206,7 @@ export function ReviewerReviewHistory() {
                         className="inline-flex items-center gap-2 rounded bg-red-800 px-3 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
                       >
                         <Download className="h-4 w-4" />
-                        Descargar
+                        {text('Descargar', 'Download')}
                       </button>
                     </div>
                   </div>

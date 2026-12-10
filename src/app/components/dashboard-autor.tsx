@@ -7,6 +7,7 @@ import {
   getSubmissionStatusLabel,
   normalizeSubmissionStatus,
 } from '../lib/submission-status';
+import { i18n } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
@@ -47,7 +48,7 @@ export function DashboardAutor() {
       setSubmissions(list);
     } catch (cause) {
       console.error('Error cargando los envíos del autor:', cause);
-      setError(cause instanceof Error ? cause.message : 'No fue posible cargar tus artículos.');
+      setError(cause instanceof Error ? cause.message : i18n.t('authorDashboard.loadError'));
     } finally {
       setLoading(false);
     }
@@ -79,10 +80,10 @@ export function DashboardAutor() {
       {/* Header simple */}
       <div>
         <h1 className="text-3xl mb-2" style={{ color: FESC_DARK_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-          Mis envíos
+          {i18n.t('authorDashboard.title')}
         </h1>
         <p className="text-sm text-gray-600">
-          Gestiona tus artículos enviados a Revista Mundo FESC
+          {i18n.t('authorDashboard.description')}
         </p>
       </div>
 
@@ -90,37 +91,37 @@ export function DashboardAutor() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <MetricCard
           icon={<FileText className="w-6 h-6" />}
-          title="Total"
+          title={i18n.t('authorDashboard.total')}
           value={stats.total}
-          subtitle="Artículos"
+          subtitle={i18n.t('authorDashboard.articles')}
           color={FESC_RED}
         />
         <MetricCard
           icon={<Clock className="w-6 h-6" />}
-          title="En revisión"
+          title={i18n.t('authorDashboard.reviewing')}
           value={stats.enRevision}
-          subtitle="En evaluación"
+          subtitle={i18n.t('authorDashboard.evaluation')}
           color="#d97706"
         />
         <MetricCard
           icon={<Clock className="w-6 h-6" />}
-          title="Ajustes solicitados"
+          title={i18n.t('authorDashboard.revisions')}
           value={stats.ajustesSolicitados}
-          subtitle="Requieren acción del autor"
+          subtitle={i18n.t('authorDashboard.actionRequired')}
           color="#f59e0b"
         />
         <MetricCard
           icon={<CheckCircle className="w-6 h-6" />}
-          title="Aceptados"
+          title={i18n.t('authorDashboard.accepted')}
           value={stats.aceptados}
-          subtitle="Aprobados"
+          subtitle={i18n.t('authorDashboard.approved')}
           color="#10b981"
         />
         <MetricCard
           icon={<XCircle className="w-6 h-6" />}
-          title="Rechazados"
+          title={i18n.t('authorDashboard.rejected')}
           value={stats.rechazados}
-          subtitle="No aceptados"
+          subtitle={i18n.t('authorDashboard.notAccepted')}
           color="#ef4444"
         />
       </div>
@@ -129,41 +130,43 @@ export function DashboardAutor() {
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-            Actividad reciente
+            {i18n.t('authorDashboard.activity')}
           </h2>
           <Link
             to="/autor/envios"
             className="text-sm hover:underline"
             style={{ color: FESC_RED }}
           >
-            Ver todos
+            {i18n.t('authorDashboard.viewAll')}
           </Link>
         </div>
 
         {loading ? (
           <div className="text-center py-12 text-gray-400 text-sm">
-            Cargando tus artículos...
+            {i18n.t('authorDashboard.loading')}
           </div>
         ) : enviosRecientes.length === 0 ? (
           <div className="text-center py-12 text-gray-500">
             <FileText className="w-12 h-12 mx-auto mb-3 text-gray-400" />
-            <p className="text-sm">No has enviado ningún artículo aún</p>
+            <p className="text-sm">{i18n.t('authorDashboard.empty')}</p>
             <Link
               to="/autor/new-submission"
               className="mt-4 inline-block px-4 py-2 text-white rounded text-sm hover:opacity-90"
               style={{ backgroundColor: FESC_RED }}
             >
-              Enviar mi primer artículo
+              {i18n.t('authorDashboard.firstArticle')}
             </Link>
           </div>
         ) : (
           <div className="space-y-3">
             {enviosRecientes.map((submission) => {
               const submissionDate = getSubmissionDate(submission);
-              const dateLabel = submission.fecha_envio || submission.fechaEnvio ? 'Enviado' : 'Creado';
+              const dateLabel = i18n.t(submission.fecha_envio || submission.fechaEnvio
+                ? 'authorDashboard.sent'
+                : 'authorDashboard.created');
               const formattedDate = submissionDate
-                ? `${dateLabel}: ${submissionDate.toLocaleDateString('es-ES')}`
-                : 'Fecha no disponible';
+                ? `${dateLabel}: ${submissionDate.toLocaleDateString(i18n.getCurrentLanguage() === 'es' ? 'es-ES' : 'en-US')}`
+                : i18n.t('authorDashboard.dateUnavailable');
               const draft = isDraft(submission);
               const isActionInProgress = actionSubmissionId === submission.id;
 
@@ -178,10 +181,10 @@ export function DashboardAutor() {
                   >
                     <div className="min-w-0">
                       <h3 className="font-medium text-gray-900 truncate mb-1">
-                        {submission.titulo || 'Sin título'}
+                        {submission.titulo || i18n.t('authorDashboard.noTitle')}
                       </h3>
                       <p className="text-sm text-gray-600 truncate">
-                        {submission.seccion || 'Artículos de Investigación'} • {formattedDate}
+                        {submission.seccion || i18n.t('authorDashboard.researchArticles')} • {formattedDate}
                       </p>
                     </div>
                     <span
@@ -203,7 +206,7 @@ export function DashboardAutor() {
                           style={{ backgroundColor: FESC_RED }}
                         >
                           <FileText className="h-4 w-4" />
-                          Continuar
+                          {i18n.t('authorDashboard.continue')}
                         </Link>
                       </>
                     ) : (
@@ -212,7 +215,7 @@ export function DashboardAutor() {
                         className="inline-flex items-center gap-2 rounded border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                       >
                         <Eye className="h-4 w-4" />
-                        Ver detalle
+                        {i18n.t('authorDashboard.viewDetails')}
                       </Link>
                     )}
                     <button
@@ -222,7 +225,11 @@ export function DashboardAutor() {
                       className="inline-flex items-center gap-2 rounded border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                     >
                       <Trash2 className="h-4 w-4" />
-                      {isActionInProgress ? 'Eliminando...' : draft ? 'Eliminar borrador' : 'Eliminar envío'}
+                      {isActionInProgress
+                        ? i18n.t('authorDashboard.deleting')
+                        : draft
+                          ? i18n.t('authorDashboard.deleteDraft')
+                          : i18n.t('authorDashboard.deleteSubmission')}
                     </button>
                     <button
                       type="button"
@@ -232,7 +239,7 @@ export function DashboardAutor() {
                       style={{ borderColor: FESC_RED, color: FESC_DARK_RED }}
                     >
                       <Download className="h-4 w-4" />
-                      Descargar archivos
+                      {i18n.t('authorDashboard.downloadFiles')}
                     </button>
                   </div>
                 </div>
@@ -249,7 +256,7 @@ export function DashboardAutor() {
               disabled={loading}
               className="font-medium underline disabled:opacity-50"
             >
-              Reintentar
+              {i18n.t('authorDashboard.retry')}
             </button>
           </div>
         )}
@@ -259,7 +266,10 @@ export function DashboardAutor() {
 
   async function handleDeleteDraft(submission: SubmissionItem) {
     const draft = isDraft(submission);
-    if (!window.confirm(`¿Eliminar ${draft ? 'el borrador' : 'el envío'} "${submission.titulo || 'Sin título'}"? Esta acción no se puede deshacer.`)) {
+    if (!window.confirm(i18n.tWith('authorDashboard.confirmDelete', {
+      item: i18n.t(draft ? 'authorDashboard.draft' : 'authorDashboard.submission'),
+      title: submission.titulo || i18n.t('authorDashboard.noTitle'),
+    }))) {
       return;
     }
 
@@ -278,7 +288,7 @@ export function DashboardAutor() {
       }
     } catch (cause) {
       console.error(`Error al eliminar el envío ${submission.id}:`, cause);
-      setError(cause instanceof Error ? cause.message : 'No fue posible eliminar el envío.');
+      setError(cause instanceof Error ? cause.message : i18n.t('authorDashboard.deleteError'));
     } finally {
       setActionSubmissionId(null);
     }
@@ -290,7 +300,7 @@ export function DashboardAutor() {
     try {
       const { submission: detail } = await submissionService.getSubmissionById(submission.id);
       if (!detail.archivos?.length) {
-        setError('Este artículo no tiene archivos adjuntos para descargar.');
+        setError(i18n.t('authorDashboard.noFiles'));
         return;
       }
 
@@ -307,7 +317,7 @@ export function DashboardAutor() {
       }
     } catch (cause) {
       console.error(`Error al descargar los archivos del envío ${submission.id}:`, cause);
-      setError(cause instanceof Error ? cause.message : 'No fue posible descargar los archivos.');
+      setError(cause instanceof Error ? cause.message : i18n.t('authorDashboard.downloadError'));
     } finally {
       setActionSubmissionId(null);
     }

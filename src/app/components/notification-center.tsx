@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { storage } from '../lib/storage';
 import { Link } from 'react-router';
 import { useAuth } from './auth-context';
+import { useLanguage } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 const FESC_GRAY = '#3c3c3b';
@@ -23,6 +24,8 @@ const TYPE_COLORS = {
 
 export function NotificationCenter() {
   const { user } = useAuth();
+  const language = useLanguage();
+  const text = (es: string, en: string) => language === 'es' ? es : en;
   const [notifications, setNotifications] = useState(storage.getNotifications());
   const [isOpen, setIsOpen] = useState(false);
 
@@ -67,10 +70,16 @@ export function NotificationCenter() {
     const now = new Date();
     const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-    if (diffInSeconds < 60) return 'Hace unos segundos';
-    if (diffInSeconds < 3600) return `Hace ${Math.floor(diffInSeconds / 60)} minutos`;
-    if (diffInSeconds < 86400) return `Hace ${Math.floor(diffInSeconds / 3600)} horas`;
-    return `Hace ${Math.floor(diffInSeconds / 86400)} días`;
+    if (diffInSeconds < 60) return text('Hace unos segundos', 'A few seconds ago');
+    if (diffInSeconds < 3600) return language === 'es'
+      ? `Hace ${Math.floor(diffInSeconds / 60)} minutos`
+      : `${Math.floor(diffInSeconds / 60)} minutes ago`;
+    if (diffInSeconds < 86400) return language === 'es'
+      ? `Hace ${Math.floor(diffInSeconds / 3600)} horas`
+      : `${Math.floor(diffInSeconds / 3600)} hours ago`;
+    return language === 'es'
+      ? `Hace ${Math.floor(diffInSeconds / 86400)} días`
+      : `${Math.floor(diffInSeconds / 86400)} days ago`;
   };
 
   return (
@@ -108,7 +117,7 @@ export function NotificationCenter() {
             {/* Header */}
             <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
               <h3 className="font-semibold" style={{ color: FESC_GRAY }}>
-                Notificaciones ({unreadCount})
+                {text('Notificaciones', 'Notifications')} ({unreadCount})
               </h3>
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
@@ -117,7 +126,7 @@ export function NotificationCenter() {
                     className="text-xs hover:underline"
                     style={{ color: FESC_RED }}
                   >
-                    Marcar todas como leídas
+                    {text('Marcar todas como leídas', 'Mark all as read')}
                   </button>
                 )}
                 <button
@@ -134,7 +143,7 @@ export function NotificationCenter() {
               {notifications.length === 0 ? (
                 <div className="text-center py-12">
                   <Bell className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                  <p className="text-gray-500 text-sm">No hay notificaciones</p>
+                  <p className="text-gray-500 text-sm">{text('No hay notificaciones', 'No notifications')}</p>
                 </div>
               ) : (
                 <div className="divide-y divide-gray-100">
@@ -183,7 +192,7 @@ export function NotificationCenter() {
                                     style={{ color: FESC_RED }}
                                     onClick={() => setIsOpen(false)}
                                   >
-                                    Ver envío
+                                    {text('Ver envío', 'View submission')}
                                   </Link>
                                 )}
                                 {!notification.leida && (
@@ -192,7 +201,7 @@ export function NotificationCenter() {
                                     className="text-xs hover:underline"
                                     style={{ color: FESC_RED }}
                                   >
-                                    Marcar leída
+                                    {text('Marcar leída', 'Mark as read')}
                                   </button>
                                 )}
                                 <button

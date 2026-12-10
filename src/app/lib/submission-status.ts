@@ -1,3 +1,5 @@
+import { i18n } from './i18n';
+
 export const SUBMISSION_STATUSES = [
   { value: 'nuevo', label: 'Nuevo' },
   { value: 'enviado', label: 'Enviado' },
@@ -67,17 +69,33 @@ export function normalizeSubmissionStatus(status: string | null | undefined): st
 
 export function getSubmissionStatusLabel(status: string | null | undefined): string {
   const normalized = normalizeSubmissionStatus(status);
-  return STATUS_LABELS[normalized] || status || 'Sin estado';
+  const keys: Record<string, string> = {
+    nuevo: 'status.new',
+    borrador: 'status.draft',
+    enviado: 'status.submitted',
+    en_revision: 'status.inReview',
+    evaluado: 'status.evaluated',
+    revisiones_requeridas: 'status.revisionsRequired',
+    aceptado: 'status.accepted',
+    rechazado: 'status.rejected',
+    publicado: 'status.published',
+  };
+  const key = keys[normalized];
+  return key ? i18n.t(key) : STATUS_LABELS[normalized] || status || i18n.t('status.noStatus');
+}
+
+export function getSubmissionStatusOptionLabel(status: string): string {
+  return getSubmissionStatusLabel(status);
 }
 
 export function getSubmissionStatusEmailDescription(status: string | null | undefined): string | null {
   switch (normalizeSubmissionStatus(status)) {
     case 'publicado':
-      return 'Se envió la notificación de aceptación por correo al autor.';
+      return i18n.t('status.email.accepted');
     case 'rechazado':
-      return 'Se envió la notificación de rechazo por correo al autor.';
+      return i18n.t('status.email.rejected');
     case 'revisiones_requeridas':
-      return 'Se envió la solicitud de cambios por correo al autor.';
+      return i18n.t('status.email.revisions');
     default:
       return null;
   }

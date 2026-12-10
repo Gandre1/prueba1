@@ -1,27 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Globe } from 'lucide-react';
-import { i18n, Language } from '../lib/i18n';
+import { i18n, useLanguage, type Language } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 
 export function LanguageSelector() {
-  const [currentLang, setCurrentLang] = useState<Language>(i18n.getCurrentLanguage());
+  const currentLang = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    const handleLanguageChange = (e: CustomEvent<Language>) => {
-      setCurrentLang(e.detail);
-    };
-
-    window.addEventListener('languageChange', handleLanguageChange as EventListener);
-    return () => {
-      window.removeEventListener('languageChange', handleLanguageChange as EventListener);
-    };
-  }, []);
 
   const handleLanguageChange = (lang: Language) => {
     i18n.setLanguage(lang);
-    setCurrentLang(lang);
     setIsOpen(false);
   };
 
@@ -29,6 +17,9 @@ export function LanguageSelector() {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={i18n.t('language.select')}
+        aria-expanded={isOpen}
+        aria-controls="language-selector-options"
         className="flex items-center gap-2 px-3 py-2 hover:bg-gray-100 rounded transition-colors"
         title={i18n.t('language.select')}
       >
@@ -47,8 +38,10 @@ export function LanguageSelector() {
           />
           
           {/* Dropdown menu */}
-          <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50 overflow-hidden">
+          <div id="language-selector-options" role="group" aria-label={i18n.t('language.select')} className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50 overflow-hidden">
             <button
+              type="button"
+              aria-pressed={currentLang === 'es'}
               onClick={() => handleLanguageChange('es')}
               className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors flex items-center justify-between ${
                 currentLang === 'es' ? 'bg-red-50' : ''
@@ -63,6 +56,8 @@ export function LanguageSelector() {
             </button>
             
             <button
+              type="button"
+              aria-pressed={currentLang === 'en'}
               onClick={() => handleLanguageChange('en')}
               className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors flex items-center justify-between ${
                 currentLang === 'en' ? 'bg-red-50' : ''

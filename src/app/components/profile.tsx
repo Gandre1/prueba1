@@ -11,6 +11,7 @@ import {
   UpdateProfilePayload,
 } from '../../services/authService';
 import { getPasswordValidationError } from '../lib/password-validation';
+import { i18n } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
@@ -96,7 +97,7 @@ export function Profile() {
       })
       .catch((error: unknown) => {
         if (active) {
-          toast.error(getErrorMessage(error, 'No fue posible cargar el perfil.'));
+          toast.error(getErrorMessage(error, i18n.t('profile.loadError')));
         }
       })
       .finally(() => {
@@ -111,7 +112,7 @@ export function Profile() {
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-600">Debes iniciar sesión para ver tu perfil</p>
+        <p className="text-gray-600">{i18n.t('profile.noSession')}</p>
       </div>
     );
   }
@@ -127,13 +128,13 @@ export function Profile() {
     };
 
     if (!payload.nombre || !payload.apellidos) {
-      toast.error('El nombre y los apellidos son obligatorios.');
+      toast.error(i18n.t('profile.requiredName'));
       return;
     }
 
     setIsSaving(true);
     try {
-      const response = await saveProfile(payload);
+      await saveProfile(payload);
       const updatedProfile: Partial<User> = {
         nombre: response.user.nombre || payload.nombre,
         apellidos: response.user.apellidos || payload.apellidos,
@@ -156,9 +157,9 @@ export function Profile() {
         notificaciones: updatedProfile.notificaciones ?? payload.notificaciones,
       });
       setEditing(false);
-      toast.success(response.message || 'Perfil actualizado correctamente.');
+      toast.success(i18n.t('profile.saved'));
     } catch (error) {
-      toast.error(getErrorMessage(error, 'No fue posible actualizar el perfil.'));
+      toast.error(getErrorMessage(error, i18n.t('profile.saveError')));
     } finally {
       setIsSaving(false);
     }
@@ -168,7 +169,7 @@ export function Profile() {
     event.preventDefault();
 
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast.error('Las contraseñas no coinciden.');
+      toast.error(i18n.t('profile.passwordMismatch'));
       return;
     }
     const passwordError = getPasswordValidationError(passwordForm.newPassword);
@@ -179,31 +180,31 @@ export function Profile() {
 
     setIsChangingPassword(true);
     try {
-      const response = await changePassword({
+      await changePassword({
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       });
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      toast.success(response.message || 'Contraseña cambiada correctamente.');
+      toast.success(i18n.t('profile.passwordChanged'));
     } catch (error) {
-      toast.error(getErrorMessage(error, 'No fue posible cambiar la contraseña.'));
+      toast.error(getErrorMessage(error, i18n.t('profile.passwordError')));
     } finally {
       setIsChangingPassword(false);
     }
   };
 
   const roleLabels: Record<User['role'], string> = {
-    admin: 'Administrador',
-    editor: 'Editor',
-    reviewer: 'Revisor',
-    author: 'Autor',
+    admin: i18n.t('role.administrator'),
+    editor: i18n.t('role.editor'),
+    reviewer: i18n.t('role.reviewer'),
+    author: i18n.t('role.author'),
   };
 
   return (
     <div className="space-y-6">
       {isLoading && (
         <p className="text-sm text-gray-500" role="status">
-          Cargando perfil...
+          {i18n.t('profile.loading')}
         </p>
       )}
       {/* Header */}
@@ -230,7 +231,7 @@ export function Profile() {
               className="px-4 py-2 text-white rounded hover:opacity-90"
               style={{ backgroundColor: FESC_RED }}
             >
-              Editar perfil
+              {i18n.t('profile.edit')}
             </button>
           )}
         </div>
@@ -239,7 +240,7 @@ export function Profile() {
       {/* Información del perfil */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold mb-6" style={{ color: FESC_GRAY }}>
-          Información Personal
+          {i18n.t('profile.personalInfo')}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -247,7 +248,7 @@ export function Profile() {
           <div>
             <label className="block text-sm font-semibold mb-2" style={{ color: FESC_GRAY }}>
               <UserIcon className="w-4 h-4 inline mr-2" />
-              Nombre
+              {i18n.t('profile.name')}
             </label>
             {editing ? (
               <input
@@ -273,7 +274,7 @@ export function Profile() {
           {/* Apellidos */}
           <div>
             <label className="block text-sm font-semibold mb-2" style={{ color: FESC_GRAY }}>
-              Apellidos
+              {i18n.t('profile.surname')}
             </label>
             {editing ? (
               <input
@@ -300,16 +301,16 @@ export function Profile() {
           <div>
             <label className="block text-sm font-semibold mb-2" style={{ color: FESC_GRAY }}>
               <Mail className="w-4 h-4 inline mr-2" />
-              Correo electrónico
+              {i18n.t('profile.email')}
             </label>
             <p className="text-gray-700 py-2">{user.email}</p>
-            <p className="text-xs text-gray-500 mt-1">El email no se puede modificar</p>
+            <p className="text-xs text-gray-500 mt-1">{i18n.t('profile.emailUneditable')}</p>
           </div>
 
           {/* Afiliación */}
           <div>
             <label className="block text-sm font-semibold mb-2" style={{ color: FESC_GRAY }}>
-              Afiliación
+              {i18n.t('profile.affiliation')}
             </label>
             {editing ? (
               <input
@@ -317,7 +318,7 @@ export function Profile() {
                 value={formData.afiliacion}
                 onChange={(e) => setFormData({ ...formData, afiliacion: e.target.value })}
                 className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2"
-                placeholder="Ej: Fundación de Estudios Superiores Comfanorte"
+                placeholder={i18n.t('profile.affiliationPlaceholder')}
                 style={{ fontFamily: "'Roboto', Calibri, sans-serif" }}
                 onFocus={(e) => {
                   e.currentTarget.style.borderColor = FESC_RED;
@@ -329,14 +330,14 @@ export function Profile() {
                 }}
               />
             ) : (
-              <p className="text-gray-700 py-2">{user.afiliacion || 'No especificado'}</p>
+              <p className="text-gray-700 py-2">{user.afiliacion || i18n.t('profile.unspecified')}</p>
             )}
           </div>
 
           {/* País */}
           <div>
             <label className="block text-sm font-semibold mb-2" style={{ color: FESC_GRAY }}>
-              País
+              {i18n.t('profile.country')}
             </label>
             {editing ? (
               <input
@@ -344,7 +345,7 @@ export function Profile() {
                 value={formData.pais}
                 onChange={(e) => setFormData({ ...formData, pais: e.target.value })}
                 className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2"
-                placeholder="Ej: Colombia"
+                placeholder={i18n.t('profile.countryPlaceholder')}
                 style={{ fontFamily: "'Roboto', Calibri, sans-serif" }}
                 onFocus={(e) => {
                   e.currentTarget.style.borderColor = FESC_RED;
@@ -356,7 +357,7 @@ export function Profile() {
                 }}
               />
             ) : (
-              <p className="text-gray-700 py-2">{user.pais || 'No especificado'}</p>
+              <p className="text-gray-700 py-2">{user.pais || i18n.t('profile.unspecified')}</p>
             )}
           </div>
 
@@ -383,14 +384,14 @@ export function Profile() {
                 }}
               />
             ) : (
-              <p className="text-gray-700 py-2">{user.orcid || 'No especificado'}</p>
+              <p className="text-gray-700 py-2">{user.orcid || i18n.t('profile.unspecified')}</p>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-semibold mb-2" style={{ color: FESC_GRAY }}>
               <Bell className="w-4 h-4 inline mr-2" />
-              Notificaciones por correo
+              {i18n.t('profile.notifications')}
             </label>
             {editing ? (
               <label className="flex items-center gap-2 py-2 text-sm text-gray-700">
@@ -401,11 +402,11 @@ export function Profile() {
                   className="h-4 w-4 rounded border-gray-300"
                   style={{ accentColor: FESC_RED }}
                 />
-                Recibir notificaciones de la revista
+                {i18n.t('profile.receiveNotifications')}
               </label>
             ) : (
               <p className="text-gray-700 py-2">
-                {formData.notificaciones ? 'Activadas' : 'Desactivadas'}
+                {i18n.t(formData.notificaciones ? 'profile.enabled' : 'profile.disabled')}
               </p>
             )}
           </div>
@@ -420,7 +421,7 @@ export function Profile() {
               style={{ backgroundColor: FESC_RED }}
             >
               <Save className="w-4 h-4" />
-              {isSaving ? 'Guardando...' : 'Guardar cambios'}
+              {isSaving ? i18n.t('profile.saving') : i18n.t('profile.saveChanges')}
             </button>
             <button
               onClick={() => {
@@ -430,7 +431,7 @@ export function Profile() {
               disabled={isSaving}
               className="px-6 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
             >
-              Cancelar
+              {i18n.t('profile.cancel')}
             </button>
           </div>
         )}
@@ -439,7 +440,7 @@ export function Profile() {
       {/* Información de cuenta */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold mb-6" style={{ color: FESC_GRAY }}>
-          Información de Cuenta
+          {i18n.t('profile.accountInfo')}
         </h2>
 
         <div className="space-y-4">
@@ -447,7 +448,7 @@ export function Profile() {
             <div className="flex items-center gap-3">
               <Calendar className="w-5 h-5 text-gray-400" />
               <div>
-                <p className="text-sm font-medium" style={{ color: FESC_GRAY }}>ID de Usuario</p>
+                <p className="text-sm font-medium" style={{ color: FESC_GRAY }}>{i18n.t('profile.userId')}</p>
                 <p className="text-xs text-gray-500">{user.id}</p>
               </div>
             </div>
@@ -457,7 +458,7 @@ export function Profile() {
             <div className="flex items-center gap-3">
               <Shield className="w-5 h-5 text-gray-400" />
               <div>
-                <p className="text-sm font-medium" style={{ color: FESC_GRAY }}>Rol</p>
+                <p className="text-sm font-medium" style={{ color: FESC_GRAY }}>{i18n.t('profile.role')}</p>
                 <p className="text-xs text-gray-500">{roleLabels[user.role]}</p>
               </div>
             </div>
@@ -467,16 +468,16 @@ export function Profile() {
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold mb-2" style={{ color: FESC_GRAY }}>
-          Cambiar contraseña
+          {i18n.t('profile.changePassword')}
         </h2>
         <p className="mb-6 text-sm text-gray-500">
-          La nueva contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.
+          {i18n.t('passwordReset.passwordRequirements')}
         </p>
         <form onSubmit={handleChangePassword} className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="md:col-span-2">
             <label htmlFor="current-password" className="mb-2 block text-sm font-semibold" style={{ color: FESC_GRAY }}>
               <KeyRound className="mr-2 inline h-4 w-4" />
-              Contraseña actual
+              {i18n.t('profile.currentPassword')}
             </label>
             <input
               id="current-password"
@@ -490,7 +491,7 @@ export function Profile() {
           </div>
           <div>
             <label htmlFor="profile-new-password" className="mb-2 block text-sm font-semibold" style={{ color: FESC_GRAY }}>
-              Nueva contraseña
+              {i18n.t('profile.newPassword')}
             </label>
             <input
               id="profile-new-password"
@@ -504,7 +505,7 @@ export function Profile() {
           </div>
           <div>
             <label htmlFor="profile-confirm-password" className="mb-2 block text-sm font-semibold" style={{ color: FESC_GRAY }}>
-              Confirmar nueva contraseña
+              {i18n.t('profile.confirmPassword')}
             </label>
             <input
               id="profile-confirm-password"
@@ -523,7 +524,7 @@ export function Profile() {
               className="rounded px-6 py-2 text-white hover:opacity-90 disabled:opacity-60"
               style={{ backgroundColor: FESC_RED }}
             >
-              {isChangingPassword ? 'Cambiando...' : 'Cambiar contraseña'}
+              {isChangingPassword ? i18n.t('profile.changing') : i18n.t('profile.changePassword')}
             </button>
           </div>
         </form>

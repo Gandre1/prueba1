@@ -2,6 +2,7 @@ import { FileText, Clock, CheckCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ReviewerAssignment, submissionService } from '../../services/submissionService';
+import { i18n } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
@@ -21,7 +22,7 @@ export function DashboardRevisor() {
       .catch((cause: unknown) => {
         if (active) {
           console.error('Error al cargar las asignaciones del revisor:', cause);
-          setError(cause instanceof Error ? cause.message : 'No fue posible cargar tus asignaciones.');
+          setError(cause instanceof Error ? cause.message : i18n.t('reviewerDashboard.loadError'));
         }
       })
       .finally(() => {
@@ -45,10 +46,10 @@ export function DashboardRevisor() {
       {/* Header simple */}
       <div>
         <h1 className="text-3xl mb-2" style={{ color: FESC_DARK_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-          Artículos asignados
+          {i18n.t('reviewerDashboard.title')}
         </h1>
         <p className="text-sm text-gray-600">
-          Revisa los artículos que te han sido asignados
+          {i18n.t('reviewerDashboard.description')}
         </p>
       </div>
 
@@ -56,23 +57,23 @@ export function DashboardRevisor() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <MetricCard
           icon={<FileText className="w-6 h-6" />}
-          title="Asignados"
+          title={i18n.t('reviewerDashboard.assigned')}
           value={loading ? 0 : stats.total}
-          subtitle="Artículos"
+          subtitle={i18n.t('reviewerDashboard.articles')}
           color={FESC_RED}
         />
         <MetricCard
           icon={<Clock className="w-6 h-6" />}
-          title="Pendientes"
+          title={i18n.t('reviewerDashboard.pending')}
           value={loading ? 0 : stats.pendientes}
-          subtitle="Por revisar"
+          subtitle={i18n.t('reviewerDashboard.toReview')}
           color="#f59e0b"
         />
         <MetricCard
           icon={<CheckCircle className="w-6 h-6" />}
-          title="Completadas"
+          title={i18n.t('reviewerDashboard.completed')}
           value={loading ? 0 : stats.completadas}
-          subtitle="Revisiones"
+          subtitle={i18n.t('reviewerDashboard.reviews')}
           color="#10b981"
         />
       </div>
@@ -80,7 +81,7 @@ export function DashboardRevisor() {
       {/* Artículos asignados */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl mb-4" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-          Artículos por revisar
+          {i18n.t('reviewerDashboard.reviewing')}
         </h2>
 
         {error ? (
@@ -88,11 +89,11 @@ export function DashboardRevisor() {
             {error}
           </p>
         ) : loading ? (
-          <p role="status" className="py-8 text-center text-sm text-gray-500">Cargando tus asignaciones...</p>
+          <p role="status" className="py-8 text-center text-sm text-gray-500">{i18n.t('reviewerDashboard.loading')}</p>
         ) : assignments.length === 0 ? (
           <div className="text-center py-12 text-gray-500">
             <FileText className="w-12 h-12 mx-auto mb-3 text-gray-400" />
-            <p className="text-sm">No tienes artículos asignados por el momento</p>
+            <p className="text-sm">{i18n.t('reviewerDashboard.empty')}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -112,11 +113,11 @@ export function DashboardRevisor() {
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <h3 className="font-medium text-gray-900 truncate mb-1">
-                        {review.titulo || 'Sin título'}
+                        {review.titulo || i18n.t('reviewerDashboard.noTitle')}
                       </h3>
                       <p className="text-sm text-gray-600">
-                        {review.seccion || 'Sin sección'} · Fecha límite:{' '}
-                        {new Date(`${deadline}T00:00:00`).toLocaleDateString('es-ES')}
+                        {review.seccion || i18n.t('reviewerDashboard.noSection')} · {i18n.t('reviewerDashboard.deadline')}{' '}
+                        {new Date(`${deadline}T00:00:00`).toLocaleDateString(i18n.getCurrentLanguage() === 'es' ? 'es-ES' : 'en-US')}
                       </p>
                     </div>
                     <span
@@ -126,7 +127,7 @@ export function DashboardRevisor() {
                         color: isCompleted ? '#15803d' : isOverdue ? '#b91c1c' : '#b45309',
                       }}
                     >
-                      {isCompleted ? 'Dictamen enviado' : isOverdue ? 'Vencido' : 'Pendiente'}
+                      {i18n.t(isCompleted ? 'reviewerDashboard.sent' : isOverdue ? 'reviewerDashboard.overdue' : 'reviewerDashboard.pending')}
                     </span>
                   </div>
                 </Link>
@@ -138,12 +139,12 @@ export function DashboardRevisor() {
 
       {/* Información útil */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h3 className="text-sm font-medium text-blue-900 mb-2">Proceso de revisión</h3>
+        <h3 className="text-sm font-medium text-blue-900 mb-2">{i18n.t('reviewerDashboard.process')}</h3>
         <ul className="text-sm text-blue-800 space-y-1">
-          <li>• Lee el artículo completo cuidadosamente</li>
-          <li>• Evalúa la calidad, originalidad y relevancia</li>
-          <li>• Proporciona comentarios constructivos</li>
-          <li>• Recomienda: Aceptar, Revisiones menores, Revisiones mayores, o Rechazar</li>
+          <li>• {i18n.t('reviewerDashboard.step1')}</li>
+          <li>• {i18n.t('reviewerDashboard.step2')}</li>
+          <li>• {i18n.t('reviewerDashboard.step4')}</li>
+          <li>• {i18n.t('reviewerDashboard.step5')}</li>
         </ul>
       </div>
     </div>

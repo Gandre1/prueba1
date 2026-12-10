@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { CheckCircle, FileText, Home } from 'lucide-react';
+import { i18n } from '../lib/i18n';
+import { LanguageSelector } from './language-selector';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
@@ -13,12 +15,15 @@ export function SubmissionSuccess() {
       {/* Header */}
       <div className="bg-white border-b-4" style={{ borderBottomColor: FESC_RED }}>
         <div className="max-w-7xl mx-auto px-6 py-6">
-          <h1 className="text-2xl font-bold" style={{ color: FESC_DARK_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-            Revista Mundo FESC
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Sistema de Gestión Editorial
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold" style={{ color: FESC_DARK_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
+                Revista Mundo FESC
+              </h1>
+              <p className="text-sm text-gray-600 mt-1">{i18n.t('submissionSuccess.systemTitle')}</p>
+            </div>
+            <LanguageSelector />
+          </div>
         </div>
       </div>
 
@@ -34,16 +39,16 @@ export function SubmissionSuccess() {
 
           {/* Title */}
           <h2 className="text-3xl font-bold mb-3" style={{ color: FESC_DARK_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-            ¡Envío Exitoso!
+            {i18n.t('submissionSuccess.title')}
           </h2>
 
           {/* Submission ID */}
           <div className="mb-6">
             <p className="text-gray-600 mb-2">
-              Su artículo ha sido enviado para revisión
+              {i18n.t('submissionSuccess.sentForReview')}
             </p>
             <div className="inline-block px-4 py-2 rounded" style={{ backgroundColor: `${FESC_RED}10` }}>
-              <span className="text-sm text-gray-600">ID de envío: </span>
+              <span className="text-sm text-gray-600">{i18n.t('submissionSuccess.id')} </span>
               <span className="font-mono font-semibold" style={{ color: FESC_RED }}>
                 {submissionId}
               </span>
@@ -53,24 +58,24 @@ export function SubmissionSuccess() {
           {/* Info */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8 text-left">
             <h3 className="font-semibold mb-3" style={{ color: FESC_GRAY }}>
-              ¿Qué sigue?
+              {i18n.t('submissionSuccess.next')}
             </h3>
             <ul className="space-y-2 text-sm text-gray-700">
               <li className="flex items-start gap-2">
                 <span style={{ color: FESC_RED }}>•</span>
-                <span>Su artículo será revisado por el equipo editorial</span>
+                <span>{i18n.t('submissionSuccess.review')}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span style={{ color: FESC_RED }}>•</span>
-                <span>Recibirá notificaciones sobre el estado de su envío por correo electrónico</span>
+                <span>{i18n.t('submissionSuccess.notifications')}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span style={{ color: FESC_RED }}>•</span>
-                <span>El proceso de revisión puede tomar entre 2-4 semanas</span>
+                <span>{i18n.t('submissionSuccess.time')}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span style={{ color: FESC_RED }}>•</span>
-                <span>Puede consultar el estado de su envío contactando a: revista@fesc.edu.co</span>
+                <span>{i18n.t('submissionSuccess.contact')} revista@fesc.edu.co</span>
               </li>
             </ul>
           </div>
@@ -82,7 +87,7 @@ export function SubmissionSuccess() {
               className="px-6 py-3 border border-gray-300 rounded hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
             >
               <FileText className="w-5 h-5" />
-              Enviar Otro Artículo
+              {i18n.t('submissionSuccess.sendAnother')}
             </Link>
             <Link
               to="/login"
@@ -90,13 +95,13 @@ export function SubmissionSuccess() {
               style={{ backgroundColor: FESC_RED }}
             >
               <Home className="w-5 h-5" />
-              Volver al Inicio
+              {i18n.t('submissionSuccess.home')}
             </Link>
           </div>
 
           {/* Footer Note */}
           <p className="text-xs text-gray-500 mt-8">
-            Guarde el ID de envío para futuras consultas
+            {i18n.t('submissionSuccess.keepId')}
           </p>
         </div>
       </div>

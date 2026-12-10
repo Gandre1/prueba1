@@ -16,8 +16,10 @@ import {
 import { resolveApiUrl } from '../lib/api';
 import { PublicSiteHeader } from './public-site-header';
 import { usePublicSiteSettings } from './use-public-site-settings';
+import { i18n, useLanguage } from '../lib/i18n';
 
 export function PublicSubmissionDetailPage() {
+  useLanguage();
   const { id } = useParams();
   const { settings, error: settingsError } = usePublicSiteSettings();
   const [detail, setDetail] = useState<PublicSubmissionDetail | null>(null);
@@ -31,7 +33,7 @@ export function PublicSubmissionDetailPage() {
 
   useEffect(() => {
     if (!id) {
-      setError('El identificador del artículo no es válido.');
+      setError(i18n.t('public.article.invalidId'));
       setLoading(false);
       return;
     }
@@ -45,7 +47,7 @@ export function PublicSubmissionDetailPage() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(cause instanceof Error ? cause.message : 'No fue posible cargar el artículo público.');
+          setError(cause instanceof Error ? cause.message : i18n.t('public.article.loadError'));
         }
       })
       .finally(() => {
@@ -75,7 +77,7 @@ export function PublicSubmissionDetailPage() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          toast.error(cause instanceof Error ? cause.message : 'No fue posible cargar la cita.');
+          toast.error(cause instanceof Error ? cause.message : i18n.t('public.article.citationError'));
         }
       })
       .finally(() => {
@@ -101,7 +103,7 @@ export function PublicSubmissionDetailPage() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          toast.error(cause instanceof Error ? cause.message : 'No fue posible cargar las métricas.');
+          toast.error(cause instanceof Error ? cause.message : i18n.t('public.article.metricsError'));
         }
       });
 
@@ -114,9 +116,9 @@ export function PublicSubmissionDetailPage() {
     if (!citation || citationLoading) return;
     try {
       await navigator.clipboard.writeText(citation.citation);
-      toast.success(`Cita ${citation.style === 'apa' ? 'APA 7' : 'IEEE'} copiada al portapapeles.`);
+      toast.success(i18n.tWith('public.article.citationCopied', { style: citation.style === 'apa' ? 'APA 7' : 'IEEE' }));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible copiar la cita al portapapeles.');
+      toast.error(cause instanceof Error ? cause.message : i18n.t('public.article.citationCopyError'));
     }
   };
 
@@ -125,9 +127,9 @@ export function PublicSubmissionDetailPage() {
     setCitationDownload(format);
     try {
       await downloadPublicArticleCitation(article.id, format);
-      toast.success(`Referencia ${format === 'bibtex' ? 'BibTeX' : 'RIS'} descargada.`);
+      toast.success(i18n.tWith('public.article.referenceDownloaded', { format: format === 'bibtex' ? 'BibTeX' : 'RIS' }));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible descargar la referencia.');
+      toast.error(cause instanceof Error ? cause.message : i18n.t('public.article.referenceDownloadError'));
     } finally {
       setCitationDownload(null);
     }
@@ -140,7 +142,7 @@ export function PublicSubmissionDetailPage() {
 
         {loading && (
           <p className="mt-10 rounded-lg border border-slate-200 bg-white p-6 text-slate-500" role="status">
-            Cargando artículo...
+            {i18n.t('public.article.loading')}
           </p>
         )}
 
@@ -148,7 +150,7 @@ export function PublicSubmissionDetailPage() {
           <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-6" role="alert">
             <p className="font-semibold text-red-700">{error}</p>
             <Link to="/" className="mt-3 inline-block text-sm font-semibold text-[#e30513]">
-              Volver al archivo público
+              {i18n.t('public.article.back')}
             </Link>
           </div>
         )}
@@ -157,7 +159,7 @@ export function PublicSubmissionDetailPage() {
           <article className="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm md:p-10">
             {issue && (
               <Link to={`/public/issues/${issue.id}`} className="text-sm font-semibold text-[#e30513]">
-                Volumen {issue.volume} · Número {issue.number} · {issue.year}
+                {i18n.tWith('public.search.volumeIssue', { volume: String(issue.volume), issue: String(issue.number), year: String(issue.year) })}
               </Link>
             )}
             {article.seccion && (
@@ -169,20 +171,20 @@ export function PublicSubmissionDetailPage() {
               {article.titulo}
             </h1>
 
-            <section className="mt-5 flex flex-wrap gap-3" aria-label="Métricas públicas del artículo">
+            <section className="mt-5 flex flex-wrap gap-3" aria-label={i18n.t('public.article.metrics')}>
               <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700">
                 <Eye className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                <span>{metrics ? metrics.views.toLocaleString() : '—'} vistas</span>
+                <span>{metrics ? metrics.views.toLocaleString() : '—'} {i18n.t('public.article.views')}</span>
               </div>
               <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700">
                 <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                <span>{metrics ? metrics.downloads.toLocaleString() : '—'} descargas de galeras</span>
+                <span>{metrics ? metrics.downloads.toLocaleString() : '—'} {i18n.t('public.article.galleyDownloads')}</span>
               </div>
             </section>
 
             {article.authors.length > 0 && (
-              <section className="mt-5" aria-label="Autores">
-                <h2 className="text-sm font-bold text-slate-900">Autores</h2>
+              <section className="mt-5" aria-label={i18n.t('public.article.authors')}>
+                <h2 className="text-sm font-bold text-slate-900">{i18n.t('public.article.authors')}</h2>
                 <div className="mt-1 space-y-1 text-slate-700">
                   {article.authors.map((author, index) => (
                     <p key={`${author.nombre}-${author.apellidos}-${index}`}>
@@ -195,15 +197,15 @@ export function PublicSubmissionDetailPage() {
             )}
 
             <section className="mt-8" aria-labelledby="abstract-heading">
-              <h2 id="abstract-heading" className="text-lg font-bold text-slate-900">Resumen (Abstract)</h2>
+              <h2 id="abstract-heading" className="text-lg font-bold text-slate-900">{i18n.t('public.article.abstract')}</h2>
               <p className="mt-3 whitespace-pre-line leading-7 text-slate-700">
-                {article.resumen || 'Resumen no disponible.'}
+                {article.resumen || i18n.t('public.article.abstractUnavailable')}
               </p>
             </section>
 
             {article.palabras_clave && (
-              <section className="mt-6" aria-label="Palabras clave">
-                <h2 className="text-sm font-bold text-slate-900">Palabras clave</h2>
+              <section className="mt-6" aria-label={i18n.t('public.article.keywords')}>
+                <h2 className="text-sm font-bold text-slate-900">{i18n.t('public.article.keywords')}</h2>
                 <p className="mt-1 text-slate-700">{article.palabras_clave}</p>
               </section>
             )}
@@ -217,9 +219,9 @@ export function PublicSubmissionDetailPage() {
 
             <section className="mt-8 rounded-lg border border-slate-200 bg-slate-50 p-5" aria-labelledby="export-heading">
               <h2 id="export-heading" className="text-sm font-bold text-slate-900">
-                Cómo citar
+                {i18n.t('public.article.cite')}
               </h2>
-              <div className="mt-4 border-b border-slate-200" role="tablist" aria-label="Formato de cita">
+              <div className="mt-4 border-b border-slate-200" role="tablist" aria-label={i18n.t('public.article.citationFormat')}>
                 <button
                   type="button"
                   role="tab"
@@ -250,8 +252,8 @@ export function PublicSubmissionDetailPage() {
               <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
                 <p aria-live="polite" className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700">
                   {citationLoading
-                    ? 'Cargando referencia...'
-                    : citation?.citation || 'No fue posible obtener la referencia bibliográfica.'}
+                    ? i18n.t('public.article.citationLoading')
+                    : citation?.citation || i18n.t('public.article.citationUnavailable')}
                 </p>
                 <button
                   type="button"
@@ -259,7 +261,7 @@ export function PublicSubmissionDetailPage() {
                   disabled={!citation || citationLoading}
                   className="shrink-0 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                 >
-                  Copiar cita
+                  {i18n.t('public.article.copyCitation')}
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap gap-3">
@@ -270,7 +272,7 @@ export function PublicSubmissionDetailPage() {
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Download className="h-4 w-4" />
-                  {citationDownload === 'bibtex' ? 'Descargando BibTeX...' : 'Descargar BibTeX (.bib)'}
+                  {citationDownload === 'bibtex' ? i18n.t('public.article.downloadingBibtex') : i18n.t('public.article.downloadBibtex')}
                 </button>
                 <button
                   type="button"
@@ -279,7 +281,7 @@ export function PublicSubmissionDetailPage() {
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Download className="h-4 w-4" />
-                  {citationDownload === 'ris' ? 'Descargando RIS...' : 'Descargar RIS (.ris)'}
+                  {citationDownload === 'ris' ? i18n.t('public.article.downloadingRis') : i18n.t('public.article.downloadRis')}
                 </button>
                 <button
                   type="button"
@@ -287,25 +289,25 @@ export function PublicSubmissionDetailPage() {
                   className="inline-flex items-center gap-2 rounded-lg border border-[#e30513] px-4 py-2 text-sm font-semibold text-[#e30513] transition hover:bg-red-50"
                 >
                   <ExternalLink className="h-4 w-4" />
-                  Ver XML SciELO / JATS
+                  {i18n.t('public.article.viewXml')}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     void downloadScieloXml(article.id).catch((cause: unknown) => {
-                      setError(cause instanceof Error ? cause.message : 'No fue posible descargar el XML.');
+                      setError(cause instanceof Error ? cause.message : i18n.t('public.article.downloadXmlError'));
                     });
                   }}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#e30513] px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
                 >
                   <Download className="h-4 w-4" />
-                  Descargar XML
+                  {i18n.t('public.article.downloadXml')}
                 </button>
               </div>
             </section>
 
             {(article.pdf_galley_url || article.html_galley_url) && (
-              <section className="mt-8 flex flex-wrap gap-3" aria-label="Galeras del artículo">
+              <section className="mt-8 flex flex-wrap gap-3" aria-label={i18n.t('public.article.galleys')}>
                 {article.pdf_galley_url && (
                   <a
                     href={resolveApiUrl(article.pdf_galley_url) || undefined}
@@ -313,7 +315,7 @@ export function PublicSubmissionDetailPage() {
                     rel="noreferrer"
                     className="rounded-lg bg-[#e30513] px-5 py-3 font-semibold text-white transition hover:bg-red-700"
                   >
-                    Ver / descargar PDF
+                    {i18n.t('public.article.viewDownloadPdf')}
                   </a>
                 )}
                 {article.html_galley_url && (
@@ -323,7 +325,7 @@ export function PublicSubmissionDetailPage() {
                     rel="noreferrer"
                     className="rounded-lg border border-[#e30513] px-5 py-3 font-semibold text-[#e30513] transition hover:bg-red-50"
                   >
-                    Ver galera HTML
+                    {i18n.t('public.article.viewHtml')}
                   </a>
                 )}
               </section>

@@ -16,6 +16,7 @@ import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { Button } from './ui/button';
 import { getApiOrigin } from '../lib/api';
+import { i18n } from '../lib/i18n';
 
 const initialForm: CreateIssuePayload = {
   volume: 1,
@@ -36,9 +37,9 @@ const toDateTimeLocal = (value?: string | null) => {
 };
 
 const statusLabels: Record<Issue['status'], string> = {
-  draft: 'Borrador',
-  scheduled: 'Programado',
-  published: 'Publicado',
+  draft: 'status.draft',
+  scheduled: 'issues.scheduled',
+  published: 'status.published',
 };
 
 const statusClasses: Record<Issue['status'], string> = {
@@ -95,7 +96,7 @@ export function IssuesManagement() {
     try {
       setIssues(await getIssues());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No fue posible cargar los volúmenes.');
+      setError(cause instanceof Error ? cause.message : i18n.t('issues.loadError'));
     } finally {
       setLoading(false);
     }
@@ -126,14 +127,14 @@ export function IssuesManagement() {
           updated.cover_url = existing?.cover_url || null;
         }
         setIssues((current) => current.map((issue) => issue.id === editingIssueId ? updated : issue));
-        toast.success('Número actualizado correctamente.');
+        toast.success(i18n.t('issues.updated'));
       } else {
         const created = await createIssue(payload);
         if (coverFile) created.cover_url = await uploadIssueCover(created.id, coverFile);
         setIssues((current) => [created, ...current].sort((a, b) =>
           b.year - a.year || b.volume - a.volume || b.number - a.number
         ));
-        toast.success('Número creado correctamente.');
+        toast.success(i18n.t('issues.created'));
       }
       setForm(initialForm);
       setEditingIssueId(null);
@@ -141,7 +142,7 @@ export function IssuesManagement() {
       setCoverPreview(null);
       setDialogOpen(false);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible guardar el número.');
+      toast.error(cause instanceof Error ? cause.message : i18n.t('issues.saveError'));
     } finally {
       setSaving(false);
     }
@@ -172,14 +173,18 @@ export function IssuesManagement() {
   };
 
   const handleDelete = async (issue: Issue) => {
-    if (!window.confirm(`¿Eliminar el volumen ${issue.volume}, número ${issue.number} (${issue.year})?`)) return;
+    if (!window.confirm(i18n.tWith('issues.confirmDelete', {
+      volume: String(issue.volume),
+      number: String(issue.number),
+      year: String(issue.year),
+    }))) return;
     setDeletingIssueId(issue.id);
     try {
       await deleteIssue(issue.id);
       setIssues((current) => current.filter((item) => item.id !== issue.id));
-      toast.success('Número eliminado correctamente.');
+      toast.success(i18n.t('issues.deleted'));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible eliminar el número.');
+      toast.error(cause instanceof Error ? cause.message : i18n.t('issues.deleteError'));
     } finally {
       setDeletingIssueId(null);
     }
@@ -190,33 +195,33 @@ export function IssuesManagement() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
           {getCoverUrl(issue.cover_url) ? (
-            <img src={getCoverUrl(issue.cover_url)!} alt={`Portada de ${issue.title || `Volumen ${issue.volume}`}`} className="h-20 w-14 shrink-0 rounded-md border object-cover" />
+            <img src={getCoverUrl(issue.cover_url)!} alt={`${i18n.t('issues.cover')} ${issue.title || `${i18n.t('issues.volume')} ${issue.volume}`}`} className="h-20 w-14 shrink-0 rounded-md border object-cover" />
           ) : (
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50"><BookOpen className="text-red-600" /></div>
           )}
           <div className="min-w-0">
-            <h3 className="font-semibold text-gray-900">{issue.title || `Volumen ${issue.volume}`}</h3>
-            <p className="text-sm text-gray-500">Vol. {issue.volume} · Núm. {issue.number} · {issue.year}</p>
+            <h3 className="font-semibold text-gray-900">{issue.title || `${i18n.t('issues.volume')} ${issue.volume}`}</h3>
+            <p className="text-sm text-gray-500">{i18n.tWith('issues.volumeNumber', { volume: String(issue.volume), number: String(issue.number), year: String(issue.year) })}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className={`text-xs rounded-full px-2 py-1 ${statusClasses[issue.status] || statusClasses.draft}`}>
-            {statusLabels[issue.status] || 'Borrador'}
+            {i18n.t(statusLabels[issue.status] || 'status.draft')}
           </span>
           {issue.status === 'published' && (
             <Link
               to={`/public/issues/${issue.id}`}
               className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              title="Ver número publicado"
+              title={i18n.t('issues.viewPublished')}
             >
               <Eye className="h-4 w-4" />
-              <span className="hidden sm:inline">Ver</span>
+              <span className="hidden sm:inline">{i18n.t('issues.view')}</span>
             </Link>
           )}
-          <Button type="button" variant="outline" size="icon" title="Editar número" onClick={() => openEditDialog(issue)}>
+          <Button type="button" variant="outline" size="icon" title={i18n.t('issues.edit')} onClick={() => openEditDialog(issue)}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button type="button" variant="outline" size="icon" title="Eliminar número" disabled={deletingIssueId === issue.id} onClick={() => void handleDelete(issue)}>
+          <Button type="button" variant="outline" size="icon" title={i18n.t('issues.delete')} disabled={deletingIssueId === issue.id} onClick={() => void handleDelete(issue)}>
             {deletingIssueId === issue.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 text-red-700" />}
           </Button>
         </div>
@@ -224,8 +229,9 @@ export function IssuesManagement() {
       {issue.description && <p className="mt-4 text-sm text-gray-600">{issue.description}</p>}
       {issue.published_at && (
         <p className="mt-3 text-xs text-gray-500">
-          {issue.status === 'scheduled' ? 'Programado para: ' : 'Fecha de publicación: '}
-          {new Date(issue.published_at.includes(' ') ? issue.published_at.replace(' ', 'T') : issue.published_at).toLocaleString()}
+          {issue.status === 'scheduled' ? i18n.t('issues.scheduledFor') : i18n.t('issues.publicationDate')}
+          {new Date(issue.published_at.includes(' ') ? issue.published_at.replace(' ', 'T') : issue.published_at)
+            .toLocaleString(i18n.getCurrentLanguage() === 'es' ? 'es-CO' : 'en-US')}
         </p>
       )}
     </article>
@@ -235,44 +241,44 @@ export function IssuesManagement() {
     <div className="p-6 lg:p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Gestión de números</h1>
-          <p className="text-sm text-gray-500 mt-1">Prepara próximas publicaciones y consulta el archivo de números publicados.</p>
+          <h1 className="text-2xl font-semibold text-gray-900">{i18n.t('issues.title')}</h1>
+          <p className="text-sm text-gray-500 mt-1">{i18n.t('issues.description')}</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openCreateDialog}><Plus /> Nuevo número</Button>
+            <Button onClick={openCreateDialog}><Plus /> {i18n.t('issues.new')}</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{editingIssueId ? 'Editar número' : 'Crear número o volumen'}</DialogTitle>
+              <DialogTitle>{i18n.t(editingIssueId ? 'issues.editTitle' : 'issues.createTitle')}</DialogTitle>
               <DialogDescription>
-                {editingIssueId ? 'Modifica la información editorial del número.' : 'Registra la información editorial del nuevo número.'}
+                {i18n.t(editingIssueId ? 'issues.editDescription' : 'issues.createDescription')}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
-                <label className="text-sm">Volumen
+                <label className="text-sm">{i18n.t('issues.volume')}
                   <Input type="number" min="1" required value={form.volume}
                     onChange={(e) => setForm({ ...form, volume: Number(e.target.value) })} />
                 </label>
-                <label className="text-sm">Número
+                <label className="text-sm">{i18n.t('issues.number')}
                   <Input type="number" min="1" required value={form.number}
                     onChange={(e) => setForm({ ...form, number: Number(e.target.value) })} />
                 </label>
-                <label className="text-sm">Año
+                <label className="text-sm">{i18n.t('issues.year')}
                   <Input type="number" min="1" required value={form.year}
                     onChange={(e) => setForm({ ...form, year: Number(e.target.value) })} />
                 </label>
               </div>
-              <label className="text-sm block">Título
+              <label className="text-sm block">{i18n.t('issues.titleField')}
                 <Input required value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })} />
               </label>
-              <label className="text-sm block">Descripción
+              <label className="text-sm block">{i18n.t('issues.descriptionField')}
                 <Textarea value={form.description || ''}
                   onChange={(e) => setForm({ ...form, description: e.target.value })} />
               </label>
-              <label className="text-sm block">Portada del número
+              <label className="text-sm block">{i18n.t('issues.coverField')}
                 <Input
                   className="mt-1"
                   type="file"
@@ -285,18 +291,18 @@ export function IssuesManagement() {
                 />
               </label>
               {coverPreview && (
-                <img src={coverPreview} alt="Vista previa de la portada" className="h-44 w-32 rounded-md object-cover border" />
+                <img src={coverPreview} alt={i18n.t('issues.coverPreview')} className="h-44 w-32 rounded-md object-cover border" />
               )}
-              <label className="text-sm block">Estado
+              <label className="text-sm block">{i18n.t('issues.status')}
                 <select className="mt-1 h-9 w-full rounded-md border px-3 bg-white" value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as CreateIssuePayload['status'] })}>
-                  <option value="draft">Borrador</option>
-                  <option value="scheduled">Programado</option>
-                  <option value="published">Publicado</option>
+                  <option value="draft">{i18n.t('status.draft')}</option>
+                  <option value="scheduled">{i18n.t('issues.scheduled')}</option>
+                  <option value="published">{i18n.t('status.published')}</option>
                 </select>
               </label>
               {form.status !== 'draft' && (
-                <label className="text-sm block">Fecha y hora de publicación
+                <label className="text-sm block">{i18n.t('issues.publicationDateTime')}
                   <Input
                     type="datetime-local"
                     required
@@ -306,9 +312,9 @@ export function IssuesManagement() {
                 </label>
               )}
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>{i18n.t('issues.cancel')}</Button>
                 <Button type="submit" disabled={saving}>
-                  {saving && <Loader2 className="animate-spin" />} {editingIssueId ? 'Guardar cambios' : 'Crear número'}
+                  {saving && <Loader2 className="animate-spin" />} {i18n.t(editingIssueId ? 'issues.saveChanges' : 'issues.create')}
                 </Button>
               </DialogFooter>
             </form>
@@ -316,7 +322,7 @@ export function IssuesManagement() {
         </Dialog>
       </div>
 
-      {loading && <div className="flex items-center gap-2 text-gray-500"><Loader2 className="animate-spin" /> Cargando volúmenes...</div>}
+      {loading && <div className="flex items-center gap-2 text-gray-500"><Loader2 className="animate-spin" /> {i18n.t('issues.loading')}</div>}
       {error && <div className="rounded-lg border border-red-200 bg-red-50 text-red-700 p-4">{error}</div>}
       {!loading && !error && (
         <div className="space-y-8">
@@ -326,14 +332,14 @@ export function IssuesManagement() {
                 <CalendarClock className="h-5 w-5" />
               </span>
               <div>
-                <h2 id="upcoming-issues-heading" className="text-lg font-semibold text-gray-900">Próximos números</h2>
-                <p className="text-sm text-gray-500">Números en preparación o con publicación programada · {upcomingIssues.length}</p>
+                <h2 id="upcoming-issues-heading" className="text-lg font-semibold text-gray-900">{i18n.t('issues.upcoming')}</h2>
+                <p className="text-sm text-gray-500">{i18n.tWith('issues.upcomingDescription', { count: String(upcomingIssues.length) })}</p>
               </div>
             </div>
             {upcomingIssues.length > 0 ? (
               <div className="grid gap-4 md:grid-cols-2">{upcomingIssues.map(renderIssueCard)}</div>
             ) : (
-              <p className="rounded-lg border border-dashed bg-white p-5 text-sm text-gray-500">No hay números en preparación ni publicaciones programadas.</p>
+              <p className="rounded-lg border border-dashed bg-white p-5 text-sm text-gray-500">{i18n.t('issues.noUpcoming')}</p>
             )}
           </section>
 
@@ -343,14 +349,14 @@ export function IssuesManagement() {
                 <Archive className="h-5 w-5" />
               </span>
               <div>
-                <h2 id="previous-issues-heading" className="text-lg font-semibold text-gray-900">Números anteriores</h2>
-                <p className="text-sm text-gray-500">Archivo de números publicados · {previousIssues.length}</p>
+                <h2 id="previous-issues-heading" className="text-lg font-semibold text-gray-900">{i18n.t('issues.previous')}</h2>
+                <p className="text-sm text-gray-500">{i18n.tWith('issues.previousDescription', { count: String(previousIssues.length) })}</p>
               </div>
             </div>
             {previousIssues.length > 0 ? (
               <div className="grid gap-4 md:grid-cols-2">{previousIssues.map(renderIssueCard)}</div>
             ) : (
-              <p className="rounded-lg border border-dashed bg-white p-5 text-sm text-gray-500">Aún no hay números publicados.</p>
+              <p className="rounded-lg border border-dashed bg-white p-5 text-sm text-gray-500">{i18n.t('issues.noPrevious')}</p>
             )}
           </section>
         </div>

@@ -12,6 +12,7 @@ import {
   sendMessage,
 } from '../../services/messageService';
 import { useAuth } from './auth-context';
+import { useLanguage } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
@@ -19,6 +20,9 @@ const FESC_GRAY = '#3c3c3b';
 
 export function Mensajeria() {
   const { user } = useAuth();
+  const language = useLanguage();
+  const text = (es: string, en: string) => language === 'es' ? es : en;
+  const locale = language === 'es' ? 'es-ES' : 'en-US';
   const [messages, setMessages] = useState<Message[]>([]);
   const [recipients, setRecipients] = useState<MessageRecipient[]>([]);
   const [view, setView] = useState<'recibidos' | 'enviados' | 'nuevo'>('recibidos');
@@ -47,7 +51,7 @@ export function Mensajeria() {
       setMessages(await getMessages());
       toast.dismiss('messages-load-error');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No fue posible cargar los mensajes.', {
+      toast.error(error instanceof Error ? error.message : text('No fue posible cargar los mensajes.', 'Could not load messages.'), {
         id: 'messages-load-error',
       });
     }
@@ -58,7 +62,7 @@ export function Mensajeria() {
     try {
       setRecipients(await getMessageRecipients());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No fue posible cargar los destinatarios.');
+      toast.error(error instanceof Error ? error.message : text('No fue posible cargar los destinatarios.', 'Could not load recipients.'));
     }
   };
 
@@ -104,10 +108,10 @@ export function Mensajeria() {
       setNewMessage({ destinatarioId: '', asunto: '', contenido: '', submissionId: '' });
       setShowCompose(false);
       setView('enviados');
-      toast.success('Mensaje enviado correctamente.');
+      toast.success(text('Mensaje enviado correctamente.', 'Message sent successfully.'));
       await loadMessages();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No fue posible enviar el mensaje.');
+      toast.error(error instanceof Error ? error.message : text('No fue posible enviar el mensaje.', 'Could not send the message.'));
     }
   };
 
@@ -119,20 +123,20 @@ export function Mensajeria() {
       void markMessageAsRead(message.id)
         .then(loadMessages)
         .catch((error: unknown) => toast.error(
-          error instanceof Error ? error.message : 'No fue posible marcar el mensaje como leído.'
+          error instanceof Error ? error.message : text('No fue posible marcar el mensaje como leído.', 'Could not mark the message as read.')
         ));
     }
   };
 
   const handleDeleteMessage = async (id: string | number) => {
-    if (confirm('¿Está seguro de eliminar este mensaje?')) {
+    if (confirm(text('¿Está seguro de eliminar este mensaje?', 'Are you sure you want to delete this message?'))) {
       try {
         await deleteMessage(id);
         setSelectedMessage(null);
         await loadMessages();
-        toast.success('Mensaje eliminado.');
+        toast.success(text('Mensaje eliminado.', 'Message deleted.'));
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'No fue posible eliminar el mensaje.');
+        toast.error(error instanceof Error ? error.message : text('No fue posible eliminar el mensaje.', 'Could not delete the message.'));
       }
     }
   };
@@ -160,12 +164,12 @@ export function Mensajeria() {
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold mb-2" style={{ color: FESC_GRAY }}>
-          Mensajería
+          {text('Mensajería', 'Messaging')}
         </h1>
         <p className="text-gray-600">
-          {user?.role === 'admin' && 'Mensajes accesibles para el equipo editorial'}
-          {user?.role === 'author' && 'Gestiona tu comunicación con editores y revisores'}
-          {user?.role === 'reviewer' && 'Comunicación relacionada con tus revisiones'}
+          {user?.role === 'admin' && text('Mensajes accesibles para el equipo editorial', 'Messages accessible to the editorial team')}
+          {user?.role === 'author' && text('Gestiona tu comunicación con editores y revisores', 'Manage your communication with editors and reviewers')}
+          {user?.role === 'reviewer' && text('Comunicación relacionada con tus revisiones', 'Communication related to your reviews')}
         </p>
       </div>
 
@@ -179,7 +183,7 @@ export function Mensajeria() {
               style={{ backgroundColor: FESC_RED }}
             >
               <Send className="w-4 h-4" />
-              Nuevo mensaje
+              {text('Nuevo mensaje', 'New message')}
             </button>
 
             <div className="space-y-1">
@@ -196,7 +200,7 @@ export function Mensajeria() {
               >
                 <div className="flex items-center gap-2">
                   <Inbox className="w-4 h-4" />
-                  <span>Recibidos</span>
+                  <span>{text('Recibidos', 'Inbox')}</span>
                 </div>
                 {unreadCount > 0 && (
                   <span 
@@ -220,7 +224,7 @@ export function Mensajeria() {
                 style={view === 'enviados' ? { color: FESC_RED } : { color: FESC_GRAY }}
               >
                 <Mail className="w-4 h-4" />
-                <span>Enviados</span>
+                <span>{text('Enviados', 'Sent')}</span>
               </button>
             </div>
           </div>
@@ -232,13 +236,13 @@ export function Mensajeria() {
           {showCompose && (
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
               <h2 className="text-xl font-semibold mb-4" style={{ color: FESC_GRAY }}>
-                Nuevo mensaje
+                {text('Nuevo mensaje', 'New message')}
               </h2>
               
               <form onSubmit={handleSendMessage} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: FESC_GRAY }}>
-                    Destinatario <span style={{ color: FESC_RED }}>*</span>
+                    {text('Destinatario', 'Recipient')} <span style={{ color: FESC_RED }}>*</span>
                   </label>
                   <select
                     value={newMessage.destinatarioId}
@@ -247,10 +251,10 @@ export function Mensajeria() {
                     style={{ focusRingColor: FESC_RED }}
                     required
                   >
-                    <option value="">Seleccionar destinatario...</option>
+                    <option value="">{text('Seleccionar destinatario...', 'Select a recipient...')}</option>
                     {getUsers().map(u => (
                       <option key={u.id} value={u.id}>
-                        {u.nombre} {u.apellidos} ({u.role === 'admin' ? 'Administrador' : u.role === 'editor' ? 'Editor' : u.role === 'reviewer' ? 'Revisor' : 'Autor'})
+                        {u.nombre} {u.apellidos} ({u.role === 'admin' ? text('Administrador', 'Administrator') : u.role === 'editor' ? 'Editor' : u.role === 'reviewer' ? text('Revisor', 'Reviewer') : text('Autor', 'Author')})
                       </option>
                     ))}
                   </select>
@@ -258,45 +262,45 @@ export function Mensajeria() {
 
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: FESC_GRAY }}>
-                    Asunto <span style={{ color: FESC_RED }}>*</span>
+                    {text('Asunto', 'Subject')} <span style={{ color: FESC_RED }}>*</span>
                   </label>
                   <input
                     type="text"
                     value={newMessage.asunto}
                     onChange={(e) => setNewMessage({ ...newMessage, asunto: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-opacity-50"
-                    placeholder="Ingrese el asunto del mensaje"
+                    placeholder={text('Ingrese el asunto del mensaje', 'Enter the message subject')}
                     required
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: FESC_GRAY }}>
-                    Mensaje <span style={{ color: FESC_RED }}>*</span>
+                    {text('Mensaje', 'Message')} <span style={{ color: FESC_RED }}>*</span>
                   </label>
                   <textarea
                     value={newMessage.contenido}
                     onChange={(e) => setNewMessage({ ...newMessage, contenido: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-opacity-50"
                     rows={6}
-                    placeholder="Escriba su mensaje aquí..."
+                    placeholder={text('Escriba su mensaje aquí...', 'Write your message here...')}
                     required
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: FESC_GRAY }}>
-                    ID de Envío (opcional)
+                    {text('ID de envío (opcional)', 'Submission ID (optional)')}
                   </label>
                   <input
                     type="text"
                     value={newMessage.submissionId}
                     onChange={(e) => setNewMessage({ ...newMessage, submissionId: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-opacity-50"
-                    placeholder="Ej: SUB-2024-001"
+                    placeholder={text('Ej: SUB-2024-001', 'e.g. SUB-2024-001')}
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Asocia este mensaje con un artículo específico
+                    {text('Asocia este mensaje con un artículo específico', 'Link this message to a specific article')}
                   </p>
                 </div>
 
@@ -307,14 +311,14 @@ export function Mensajeria() {
                     style={{ backgroundColor: FESC_RED }}
                   >
                     <Send className="w-4 h-4" />
-                    Enviar mensaje
+                    {text('Enviar mensaje', 'Send message')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowCompose(false)}
                     className="px-6 py-2.5 bg-gray-200 rounded text-gray-700 font-medium hover:bg-gray-300 transition-colors"
                   >
-                    Cancelar
+                    {text('Cancelar', 'Cancel')}
                   </button>
                 </div>
               </form>
@@ -332,7 +336,7 @@ export function Mensajeria() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar mensajes..."
+                    placeholder={text('Buscar mensajes...', 'Search messages...')}
                     className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-opacity-50"
                   />
                 </div>
@@ -344,7 +348,7 @@ export function Mensajeria() {
                   <div className="text-center py-12 text-gray-500">
                     <Mail className="w-12 h-12 mx-auto mb-3 text-gray-400" />
                     <p className="text-sm">
-                      {view === 'recibidos' ? 'No hay mensajes recibidos' : 'No hay mensajes enviados'}
+                      {view === 'recibidos' ? text('No hay mensajes recibidos', 'No received messages') : text('No hay mensajes enviados', 'No sent messages')}
                     </p>
                   </div>
                 ) : (
@@ -370,7 +374,7 @@ export function Mensajeria() {
                             </span>
                             {user?.role === 'admin' && (
                               <span className="text-xs text-gray-500">
-                                ({view === 'recibidos' ? 'De' : 'Para'}: {view === 'recibidos' ? message.remitenteNombre : message.destinatarioNombre})
+                                ({view === 'recibidos' ? text('De', 'From') : text('Para', 'To')}: {view === 'recibidos' ? message.remitenteNombre : message.destinatarioNombre})
                               </span>
                             )}
                           </div>
@@ -386,7 +390,7 @@ export function Mensajeria() {
                           <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
-                              {new Date(message.fecha).toLocaleDateString('es-ES', {
+                              {new Date(message.fecha).toLocaleDateString(locale, {
                                 day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',
@@ -426,14 +430,14 @@ export function Mensajeria() {
                     className="text-sm hover:underline flex items-center gap-1"
                     style={{ color: FESC_RED }}
                   >
-                    ← Volver
+                    ← {text('Volver', 'Back')}
                   </button>
                   
                   {(selectedMessage.remitenteId === user?.id || selectedMessage.destinatarioId === user?.id) && (
                     <button
                       onClick={() => handleDeleteMessage(selectedMessage.id)}
                       className="p-2 hover:bg-gray-100 rounded transition-colors"
-                      title="Eliminar mensaje"
+                      title={text('Eliminar mensaje', 'Delete message')}
                     >
                       <Trash2 className="w-4 h-4 text-red-600" />
                     </button>
@@ -448,20 +452,20 @@ export function Mensajeria() {
                   <div className="flex items-center gap-2">
                     <User className="w-4 h-4" />
                     <span>
-                      <strong>De:</strong> {selectedMessage.remitenteNombre}
+                      <strong>{text('De:', 'From:')}</strong> {selectedMessage.remitenteNombre}
                     </span>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <User className="w-4 h-4" />
                     <span>
-                      <strong>Para:</strong> {selectedMessage.destinatarioNombre}
+                      <strong>{text('Para:', 'To:')}</strong> {selectedMessage.destinatarioNombre}
                     </span>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
-                    {new Date(selectedMessage.fecha).toLocaleDateString('es-ES', {
+                    {new Date(selectedMessage.fecha).toLocaleDateString(locale, {
                       day: '2-digit',
                       month: 'long',
                       year: 'numeric',
@@ -476,7 +480,7 @@ export function Mensajeria() {
                     <div className="flex items-center gap-2 text-sm">
                       <FileText className="w-4 h-4" style={{ color: FESC_RED }} />
                       <span className="text-gray-700">
-                        Relacionado con el envío: <strong>{selectedMessage.submissionId}</strong>
+                        {text('Relacionado con el envío:', 'Related submission:')} <strong>{selectedMessage.submissionId}</strong>
                       </span>
                     </div>
                     <Link
@@ -484,7 +488,7 @@ export function Mensajeria() {
                       className="text-sm hover:underline"
                       style={{ color: FESC_RED }}
                     >
-                      Ver envío →
+                      {text('Ver envío', 'View submission')} →
                     </Link>
                   </div>
                 )}

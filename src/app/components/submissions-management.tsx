@@ -13,20 +13,22 @@ import {
   getSubmissionStatusBadgeClass,
   getSubmissionStatusEmailDescription,
   getSubmissionStatusLabel,
+  getSubmissionStatusOptionLabel,
   normalizeSubmissionStatus,
   SUBMISSION_STATUSES,
 } from '../lib/submission-status';
+import { i18n } from '../lib/i18n';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
 const FESC_GRAY = '#3c3c3b';
 const STATUS_FILTERS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'enviado', label: 'Enviado' },
-  { value: 'en_revision', label: 'En revisión' },
-  { value: 'revisiones_requeridas', label: 'Ajustes solicitados' },
-  { value: 'rechazado', label: 'Rechazado' },
-  { value: 'publicado', label: 'Publicado' },
+  { value: 'all', labelKey: 'common.all' },
+  { value: 'enviado', labelKey: 'status.submitted' },
+  { value: 'en_revision', labelKey: 'status.inReview' },
+  { value: 'revisiones_requeridas', labelKey: 'status.revisionsRequired' },
+  { value: 'rechazado', labelKey: 'status.rejected' },
+  { value: 'publicado', labelKey: 'status.published' },
 ];
 
 interface SubmissionsManagementProps {
@@ -70,7 +72,7 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
       })
       .catch((cause: unknown) => {
         console.error('Error al cargar la lista de editores:', cause);
-        setEditorError(cause instanceof Error ? cause.message : 'No fue posible cargar los editores.');
+        setEditorError(cause instanceof Error ? cause.message : i18n.t('submissions.editorLoadError'));
       });
   }, [canManageSubmissions]);
 
@@ -94,8 +96,8 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
         onClick={() => handleSort(column)}
         className="inline-flex items-center gap-2 hover:text-red-800 focus:outline-none focus:ring-2 focus:ring-red-300 rounded"
         aria-label={`Ordenar por ${label.toLocaleLowerCase()}${sortBy === column
-          ? order === 'asc' ? ' en orden descendente' : ' en orden ascendente'
-          : column === 'fecha_envio' ? ' en orden descendente' : ' en orden ascendente'}`}
+          ? order === 'asc' ? ` ${i18n.t('submissions.sort.desc')}` : ` ${i18n.t('submissions.sort.asc')}`
+          : column === 'fecha_envio' ? ` ${i18n.t('submissions.sort.desc')}` : ` ${i18n.t('submissions.sort.asc')}`}`}
       >
         {label}
         {sortBy === column
@@ -121,7 +123,7 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
       toast.success(successMessage);
     } catch (cause) {
       console.error(`Error al guardar cambios editoriales del envío ${id}:`, cause);
-      const message = cause instanceof Error ? cause.message : 'No fue posible guardar el cambio.';
+      const message = cause instanceof Error ? cause.message : i18n.t('submissions.changeError');
       setActionError(message);
       toast.error(message);
     } finally {
@@ -142,10 +144,10 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl mb-2 font-bold" style={{ color: FESC_DARK_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-          Gestión de Envíos
+          {i18n.t('nav.submissions')}
         </h1>
         <p className="text-sm text-gray-600">
-          Consulte los artículos y la información registrada para cada envío
+          {i18n.t('submissions.description')}
         </p>
       </div>
 
@@ -155,8 +157,8 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Buscar por título o autor..."
-              aria-label="Buscar por título o nombre del autor"
+              placeholder={i18n.t('submissions.searchPlaceholder')}
+              aria-label={i18n.t('submissions.searchLabel')}
               value={searchQuery}
               onChange={(event) => {
                 setSearchQuery(event.target.value);
@@ -172,43 +174,43 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                 setStatusFilter(event.target.value);
                 setPage(1);
               }}
-              aria-label="Filtrar envíos por estado"
+              aria-label={i18n.t('submissions.filterStatus')}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-400 transition-all text-sm"
             >
-              {STATUS_FILTERS.map(({ value, label }) => (
-                <option key={value} value={value}>{label}</option>
+              {STATUS_FILTERS.map(({ value, labelKey }) => (
+                <option key={value} value={value}>{i18n.t(labelKey)}</option>
               ))}
             </select>
           </div>
         </div>
         <div className="mt-3 text-xs text-gray-500">
-          Mostrando {startItem}-{endItem} de {pagination.total} envíos
+          {i18n.tWith('submissions.showing', { start: String(startItem), end: String(endItem), total: String(pagination.total) })}
         </div>
       </div>
 
       {(error || editorError || actionError) && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error && <p>No fue posible cargar los envíos: {error}</p>}
-          {editorError && <p>No fue posible cargar los editores: {editorError}</p>}
-          {actionError && <p>No fue posible guardar el cambio: {actionError}</p>}
+          {error && <p>{i18n.t('submissions.loadPrefix')} {error}</p>}
+          {editorError && <p>{i18n.t('submissions.editorLoadPrefix')} {editorError}</p>}
+          {actionError && <p>{i18n.t('submissions.savePrefix')} {actionError}</p>}
         </div>
       )}
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         {loading ? (
-          <p className="text-center py-12 text-gray-500 text-sm">Cargando envíos...</p>
+          <p className="text-center py-12 text-gray-500 text-sm">{i18n.t('submissions.loading')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  {renderSortableHeader('Título', 'titulo')}
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Autor principal</th>
-                  {renderSortableHeader('Fecha de envío', 'fecha_envio')}
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Estado</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Editor asignado</th>
+                  {renderSortableHeader(i18n.t('submissions.title'), 'titulo')}
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">{i18n.t('submissions.author')}</th>
+                  {renderSortableHeader(i18n.t('submissions.date'), 'fecha_envio')}
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">{i18n.t('submissions.status')}</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">{i18n.t('submissions.assignedEditor')}</th>
                   {canManageSubmissions && (
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Acciones</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">{i18n.t('submissions.actions')}</th>
                   )}
                 </tr>
               </thead>
@@ -220,13 +222,13 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                         <Search aria-hidden="true" className="mb-3 h-8 w-8 text-gray-400" />
                         <p className="font-semibold text-gray-800">
                           {pagination.total === 0 && !searchQuery.trim() && statusFilter === 'all'
-                            ? 'Aún no hay envíos registrados'
-                            : 'No encontramos envíos con esos criterios'}
+                            ? i18n.t('submissions.noItems')
+                            : i18n.t('submissions.noMatches')}
                         </p>
                         <p className="mt-1 text-sm text-gray-500">
                           {pagination.total === 0 && !searchQuery.trim() && statusFilter === 'all'
-                            ? 'Los nuevos artículos aparecerán aquí cuando se envíen.'
-                            : 'Prueba con otra búsqueda o estado, o limpia los filtros para ver todos los envíos.'}
+                            ? i18n.t('submissions.newWillAppear')
+                            : i18n.t('submissions.tryFilters')}
                         </p>
                         {(searchQuery.trim() || statusFilter !== 'all') && (
                           <button
@@ -238,7 +240,7 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                             }}
                             className="mt-4 rounded-md border border-red-200 px-4 py-2 text-sm font-semibold text-red-800 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-offset-2"
                           >
-                            Limpiar filtros
+                            {i18n.t('submissions.clearFilters')}
                           </button>
                         )}
                       </div>
@@ -256,14 +258,14 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                           className="text-sm font-medium hover:underline text-left"
                           style={{ color: FESC_RED }}
                         >
-                          {submission.titulo || 'Sin título'}
+                          {submission.titulo || i18n.t('common.noResults')}
                         </button>
                         <p className="mt-1 text-xs font-mono" style={{ color: FESC_GRAY }}>
                           ID: {submission.id}
                         </p>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-700 min-w-48">
-                        {submission.autor_nombre || 'Autor no disponible'}
+                        {submission.autor_nombre || i18n.t('submissions.authorUnavailable')}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-600">
                         {formatDate(submittedDate)}
@@ -271,7 +273,7 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span className={`inline-flex w-32 shrink-0 justify-center rounded-full px-2 py-1.5 text-xs font-medium ${getSubmissionStatusBadgeClass(submission.borrador ? 'borrador' : submission.estado)}`}>
-                            {submission.borrador ? 'Borrador' : getSubmissionStatusLabel(submission.estado)}
+                            {submission.borrador ? i18n.t('submissions.draft') : getSubmissionStatusLabel(submission.estado)}
                           </span>
                           {canManageSubmissions ? <select
                             value={normalizeSubmissionStatus(submission.estado)}
@@ -279,18 +281,18 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                               submission.id,
                               () => submissionService.updateSubmissionStatus(submission.id, event.target.value),
                               [
-                                'Estado del envío actualizado.',
+                                i18n.t('submissions.updated'),
                                 getSubmissionStatusEmailDescription(event.target.value),
                               ].filter(Boolean).join(' ')
                             )}
                             disabled={savingSubmissionId !== null}
-                            title="En revisión: un evaluador está trabajando en el artículo. Ajustes solicitados: el autor debe corregirlo y volver a enviarlo."
+                            title={i18n.t('submissions.statusHelp')}
                             className="w-52 shrink-0 rounded border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-red-200 disabled:opacity-50"
-                            aria-label={`Cambiar estado de ${submission.titulo}`}
+                            aria-label={i18n.tWith('submissions.changeStatus', { title: submission.titulo })}
                           >
                             {SUBMISSION_STATUSES.map(({ value, label }) => (
                               <option key={value} value={value}>
-                                {value === 'revisiones_requeridas' ? 'Ajustes solicitados (autor)' : label}
+                                {getSubmissionStatusOptionLabel(value)}
                               </option>
                             ))}
                           </select> : null}
@@ -302,13 +304,13 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                           onChange={(event) => void saveSubmissionChange(
                             submission.id,
                             () => submissionService.assignEditor(submission.id, event.target.value || null),
-                            'Editor asignado correctamente.'
+                            i18n.t('submissions.assigned')
                           )}
                           disabled={savingSubmissionId !== null || Boolean(editorError)}
                           className="w-44 shrink-0 text-xs px-2 py-1.5 border border-gray-300 rounded bg-white disabled:opacity-50"
-                          aria-label={`Asignar editor a ${submission.titulo}`}
+                          aria-label={i18n.tWith('submissions.assignEditorTo', { title: submission.titulo })}
                         >
-                          <option value="">Sin asignar</option>
+                          <option value="">{i18n.t('submissions.noEditor')}</option>
                           {editors.map((editor) => (
                             <option key={editor.id} value={editor.id}>
                               {[editor.nombre, editor.apellidos].filter(Boolean).join(' ')}
@@ -316,7 +318,7 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                           ))}
                         </select> : (
                           <span className="text-sm text-gray-700">
-                            {submission.editor_nombre || 'Sin asignar'}
+                            {submission.editor_nombre || i18n.t('submissions.noEditor')}
                           </span>
                         )}
                       </td>
@@ -326,10 +328,10 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                           onClick={() => openSubmission(submission.id)}
                           className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-offset-2"
                           style={{ backgroundColor: FESC_DARK_RED }}
-                          aria-label={`Ver detalle y gestionar ${submission.titulo}`}
+                          aria-label={i18n.tWith('submissions.viewManage', { title: submission.titulo })}
                         >
                           <Eye className="w-4 h-4" />
-                          Ver Detalle / Gestionar
+                          {i18n.t('submissions.detail')}
                         </button>
                       </td>}
                     </tr>
@@ -343,7 +345,7 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
         {!loading && pagination.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
             <p className="text-sm text-gray-600">
-              Página {pagination.page} de {pagination.totalPages}
+              {i18n.tWith('submissions.page', { page: String(pagination.page), pages: String(pagination.totalPages) })}
             </p>
             <div className="flex gap-2">
               <button
@@ -351,19 +353,19 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
                 onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
                 disabled={pagination.page <= 1}
                 className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label="Ir a la página anterior"
+                aria-label={i18n.t('submissions.previous')}
               >
                 <ChevronLeft aria-hidden="true" className="mr-1 inline h-4 w-4" />
-                Anterior
+                {i18n.t('submissions.previous')}
               </button>
               <button
                 type="button"
                 onClick={() => setPage((currentPage) => Math.min(pagination.totalPages, currentPage + 1))}
                 disabled={pagination.page >= pagination.totalPages}
                 className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label="Ir a la página siguiente"
+                aria-label={i18n.t('submissions.next')}
               >
-                Siguiente
+                {i18n.t('submissions.next')}
                 <ChevronRight aria-hidden="true" className="ml-1 inline h-4 w-4" />
               </button>
             </div>
@@ -375,7 +377,9 @@ export function SubmissionsManagement({ onSelectSubmission }: SubmissionsManagem
 }
 
 function formatDate(value: string | null): string {
-  if (!value) return 'Pendiente';
+  if (!value) return i18n.t('submissions.pending');
   const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : date.toLocaleDateString('es-ES');
+  return Number.isNaN(date.getTime())
+    ? i18n.t('submissions.dateUnavailable')
+    : date.toLocaleDateString(i18n.getCurrentLanguage() === 'es' ? 'es-ES' : 'en-US');
 }

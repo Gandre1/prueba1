@@ -196,7 +196,7 @@ export function Login() {
                     fontFamily: "'Roboto', Calibri, sans-serif"
                   }}
                 >
-                  {isSubmitting ? 'Ingresando...' : i18n.t('login.enterButton')}
+                  {isSubmitting ? i18n.t('login.signingIn') : i18n.t('login.enterButton')}
                 </button>
                 <Link
                   to="/register"

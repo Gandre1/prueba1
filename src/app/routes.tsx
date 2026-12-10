@@ -1,3 +1,4 @@
+import { cloneElement, type ReactElement } from 'react';
 import { createBrowserRouter, useParams } from 'react-router';
 import { Login } from './components/login';
 import { ForgotPassword } from './components/forgot-password';
@@ -34,6 +35,12 @@ import { PublicJournalInfo } from './components/public-journal-info';
 import { UsersManagement } from './components/users-management';
 import { PublicVisitTracker } from './components/public-visit-tracker';
 import { PublicStatisticsPage } from './components/public-statistics-page';
+import { useLanguage } from './lib/i18n';
+
+function LanguageAwareRoute({ element }: { element: ReactElement }) {
+  useLanguage();
+  return cloneElement(element);
+}
 
 function UnknownRouteRedirect() {
   const { user } = useAuth();
@@ -418,7 +425,7 @@ function RevisorMensajeriaPage() {
   );
 }
 
-export const router = createBrowserRouter([
+const routeDefinitions = [
   {
     path: '/',
     element: <PublicVisitTracker><PublicArchive /></PublicVisitTracker>,
@@ -656,4 +663,9 @@ export const router = createBrowserRouter([
     path: '*',
     element: <UnknownRouteRedirect />,
   },
-]);
+];
+
+export const router = createBrowserRouter(routeDefinitions.map((route) => ({
+  ...route,
+  element: route.element ? <LanguageAwareRoute element={route.element} /> : undefined,
+})));

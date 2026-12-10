@@ -29,6 +29,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLanguage } from '../lib/i18n';
 import { useAuth } from './auth-context';
 import { isPublicGalleyUrl, resolveApiUrl } from '../lib/api';
 import {
@@ -90,6 +91,60 @@ const emptyReviewerComments = (): StructuredReviewerComments => ({
   comentario_confidencial: '',
 });
 
+function getDecisionLabel(status: string, language: 'es' | 'en'): string {
+  if (language === 'es') return EDITORIAL_DECISIONS.find((item) => item.status === status)?.label || status;
+  const labels: Record<string, string> = {
+    en_revision: 'Approve for review',
+    revisiones_requeridas: 'Request revisions',
+    publicado: 'Publish article',
+    rechazado: 'Reject article',
+  };
+  return labels[status] || status;
+}
+
+function getStageLabel(index: number, language: 'es' | 'en'): string {
+  if (language === 'es') return EDITORIAL_STAGES[index]?.label || '';
+  return ['Submitted', 'Under review', 'Editorial decision', 'Published'][index] || '';
+}
+
+function getStageDescription(index: number, language: 'es' | 'en'): string {
+  if (language === 'es') return EDITORIAL_STAGES[index]?.description || '';
+  return [
+    'The journal has received the article.',
+    'The editorial team is coordinating the article evaluation.',
+    'The editorial decision is communicated to the author.',
+    'The article is available in the journal.',
+  ][index] || '';
+}
+
+function getRecommendationLabel(value: ReviewerRecommendation, language: 'es' | 'en'): string {
+  if (language === 'es') return REVIEWER_RECOMMENDATIONS.find((item) => item.value === value)?.label || value;
+  const labels: Record<ReviewerRecommendation, string> = {
+    aceptar: 'Accept',
+    revisiones_menores: 'Accept with minor revisions',
+    revisiones_mayores: 'Request major revisions',
+    rechazar: 'Reject',
+  };
+  return labels[value];
+}
+
+function getReviewCommentLabel(field: keyof StructuredReviewerComments, language: 'es' | 'en'): string {
+  if (language === 'es') {
+    return {
+      fortalezas: 'Fortalezas y aportes',
+      debilidades: 'Debilidades y aspectos por mejorar',
+      metodologia: 'Observaciones sobre metodología',
+      comentario_confidencial: 'Recomendación confidencial al editor',
+    }[field];
+  }
+  return {
+    fortalezas: 'Strengths and contributions',
+    debilidades: 'Weaknesses and areas for improvement',
+    metodologia: 'Methodology comments',
+    comentario_confidencial: 'Confidential recommendation to the editor',
+  }[field];
+}
+
 function parseReviewerComments(value: string | StructuredReviewerComments | null | undefined): StructuredReviewerComments {
   let candidate: unknown = value;
   if (typeof value === 'string') {
@@ -127,6 +182,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const language = useLanguage();
+  const text = (es: string, en: string) => language === 'es' ? es : en;
+  const locale = language === 'es' ? 'es-ES' : 'en-US';
   const canManageSubmissions = user?.role === 'editor' || user?.role === 'admin';
   const isReviewer = user?.role === 'reviewer';
   const [submission, setSubmission] = useState<Submission | null>(null);
@@ -216,7 +274,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
     } catch (cause) {
       console.error(`Error al cargar la bitácora del envío ${id}:`, cause);
       setAuditLogs([]);
-      setAuditError(cause instanceof Error ? cause.message : 'No fue posible cargar la bitácora.');
+      setAuditError(cause instanceof Error ? cause.message : text('No fue posible cargar la bitácora.', 'Could not load the audit log.'));
     } finally {
       setAuditLoading(false);
     }
@@ -252,7 +310,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
     if (!id) {
       setSubmission(null);
-      setError('No se recibió el identificador del artículo.');
+      setError(text('No se recibió el identificador del artículo.', 'The article identifier was not provided.'));
       setLoading(false);
       return () => {
         active = false;
@@ -282,7 +340,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
         if (active) {
           console.error(`Error al cargar el envío ${id}:`, cause);
           setSubmission(null);
-          setError(cause instanceof Error ? cause.message : 'No fue posible consultar el artículo.');
+          setError(cause instanceof Error ? cause.message : text('No fue posible consultar el artículo.', 'Could not retrieve the article.'));
         }
       })
       .finally(() => {
@@ -369,7 +427,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       .catch((cause: unknown) => {
         if (active) {
           setIssues([]);
-          setIssuesError(cause instanceof Error ? cause.message : 'No fue posible cargar los volúmenes.');
+          setIssuesError(cause instanceof Error ? cause.message : text('No fue posible cargar los volúmenes.', 'Could not load the issues.'));
         }
       })
       .finally(() => {
@@ -399,17 +457,17 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
   const deleteSubmission = async () => {
     if (!id || !submission || deletingSubmission || user?.role !== 'admin') return;
-    if (!window.confirm(`¿Eliminar el envío "${submission.titulo || 'Sin título'}"? Esta acción no se puede deshacer.`)) {
+    if (!window.confirm(`${text('¿Eliminar el envío', 'Delete the submission')} "${submission.titulo || text('Sin título', 'Untitled')}"? ${text('Esta acción no se puede deshacer.', 'This action cannot be undone.')}`)) {
           return;
     }
 
     setDeletingSubmission(true);
     try {
           await submissionService.deleteSubmission(id);
-          toast.success('Envío eliminado correctamente.');
+          toast.success(text('Envío eliminado correctamente.', 'Submission deleted successfully.'));
           returnToList();
     } catch (cause) {
-          toast.error(cause instanceof Error ? cause.message : 'No fue posible eliminar el envío.');
+          toast.error(cause instanceof Error ? cause.message : text('No fue posible eliminar el envío.', 'Could not delete the submission.'));
     } finally {
           setDeletingSubmission(false);
     }
@@ -432,7 +490,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (cause) {
       console.error(`Error al obtener el archivo ${file.id}:`, cause);
-      setFileError(cause instanceof Error ? cause.message : 'No fue posible descargar el archivo.');
+      setFileError(cause instanceof Error ? cause.message : text('No fue posible descargar el archivo.', 'Could not download the file.'));
     } finally {
       setFileActionId(null);
     }
@@ -459,7 +517,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
     } catch (cause) {
       console.error(`Error al cargar el visor del archivo ${file.id}:`, cause);
       setPreviewLoading(false);
-      setPreviewError(cause instanceof Error ? cause.message : 'No fue posible cargar el archivo PDF.');
+      setPreviewError(cause instanceof Error ? cause.message : text('No fue posible cargar el archivo PDF.', 'Could not load the PDF file.'));
     } finally {
       setFileActionId(null);
     }
@@ -474,7 +532,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       }
     } catch (cause) {
       console.error('No fue posible cambiar el visor a pantalla completa:', cause);
-      setPreviewError('No fue posible activar la pantalla completa en este navegador.');
+      setPreviewError(text('No fue posible activar la pantalla completa en este navegador.', 'Could not enable full screen in this browser.'));
     }
   };
 
@@ -488,12 +546,12 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       const { submission: updatedSubmission } = await submissionService.getSubmissionById(id);
       setSubmission(updatedSubmission);
       await refreshAuditLogs();
-      toast.success('Revisor asignado y fecha límite registrada.', {
-        description: 'Se envió la notificación por correo al evaluador.',
+      toast.success(text('Revisor asignado y fecha límite registrada.', 'Reviewer assigned and deadline recorded.'), {
+        description: text('Se envió la notificación por correo al evaluador.', 'An email notification was sent to the reviewer.'),
       });
     } catch (cause) {
       console.error(`Error al asignar un revisor al envío ${id}:`, cause);
-      const message = cause instanceof Error ? cause.message : 'No fue posible asignar el revisor.';
+      const message = cause instanceof Error ? cause.message : text('No fue posible asignar el revisor.', 'Could not assign the reviewer.');
       setReviewersError(message);
       toast.error(message);
     } finally {
@@ -512,9 +570,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       setSelectedReviewerId('');
       setReviewDeadline('');
       await refreshAuditLogs();
-      toast.success('Revisor desasignado correctamente.');
+      toast.success(text('Revisor desasignado correctamente.', 'Reviewer unassigned successfully.'));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No fue posible desasignar el revisor.';
+      const message = cause instanceof Error ? cause.message : text('No fue posible desasignar el revisor.', 'Could not unassign the reviewer.');
       setReviewersError(message);
       toast.error(message);
     } finally {
@@ -527,7 +585,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
     const issueId = Number(selectedIssueId);
     if (!Number.isInteger(issueId) || issueId <= 0) {
-      toast.error('Selecciona un volumen válido.');
+      toast.error(text('Selecciona un volumen válido.', 'Select a valid issue.'));
       return;
     }
 
@@ -537,9 +595,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       await assignSubmissionToIssue(id, issueId);
       setSubmission((current) => current ? { ...current, issue_id: issueId } : current);
       await refreshAuditLogs();
-      toast.success('Artículo asociado al volumen correctamente.');
+      toast.success(text('Artículo asociado al volumen correctamente.', 'Article assigned to the issue successfully.'));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No fue posible asociar el volumen.';
+      const message = cause instanceof Error ? cause.message : text('No fue posible asociar el volumen.', 'Could not assign the issue.');
       setIssuesError(message);
       toast.error(message);
     } finally {
@@ -556,9 +614,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       setSubmission((current) => current ? { ...current, issue_id: null } : current);
       setSelectedIssueId('');
       await refreshAuditLogs();
-      toast.success('Volumen desasignado correctamente.');
+      toast.success(text('Volumen desasignado correctamente.', 'Issue unassigned successfully.'));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No fue posible desasignar el volumen.';
+      const message = cause instanceof Error ? cause.message : text('No fue posible desasignar el volumen.', 'Could not unassign the issue.');
       setIssuesError(message);
       toast.error(message);
     } finally {
@@ -598,9 +656,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       setHtmlGalleyFile(null);
       setEditingPublicationMetadata(false);
       await refreshAuditLogs();
-      toast.success('Metadatos de publicación guardados correctamente.');
+      toast.success(text('Metadatos de publicación guardados correctamente.', 'Publication metadata saved successfully.'));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No fue posible guardar los metadatos.';
+      const message = cause instanceof Error ? cause.message : text('No fue posible guardar los metadatos.', 'Could not save the metadata.');
       setPublicationMetadataError(message);
       toast.error(message);
     } finally {
@@ -624,9 +682,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
     try {
       await submissionService.updateSubmissionStatus(id, selectedDecision.status, comment || undefined);
       await refreshAuditLogs();
-      toast.success(`Estado actualizado: ${selectedDecision.label}.`, {
+      toast.success(`${text('Estado actualizado:', 'Status updated:')} ${getDecisionLabel(selectedDecision.status, language)}.`, {
         description: getSubmissionStatusEmailDescription(selectedDecision.status)
-          || 'No se requiere una notificación por correo para este estado.',
+          || text('No se requiere una notificación por correo para este estado.', 'No email notification is required for this status.'),
       });
       setSelectedDecision(null);
       setEditorialComment('');
@@ -637,7 +695,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
         estado: previousStatus,
         comentarios_editor: previousComment,
       });
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible registrar la decisión editorial.');
+      toast.error(cause instanceof Error ? cause.message : text('No fue posible registrar la decisión editorial.', 'Could not record the editorial decision.'));
     } finally {
       setSavingDecision(false);
     }
@@ -647,11 +705,11 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
     event.preventDefault();
     if (!id || !reviewRecommendation || savingReviewerReview) return;
     if (!reviewAuthorComments.trim()) {
-      toast.error('Escribe los comentarios dirigidos al autor.');
+      toast.error(text('Escribe los comentarios dirigidos al autor.', 'Enter comments for the author.'));
       return;
     }
     if (!Object.values(reviewEditorComments).some((comment) => comment.trim())) {
-      toast.error('Completa al menos un comentario estructurado para el editor.');
+      toast.error(text('Completa al menos un comentario estructurado para el editor.', 'Complete at least one structured comment for the editor.'));
       return;
     }
 
@@ -675,9 +733,9 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       } else if (savedReviewAttachment) {
         setSavedReviewAttachment({ ...savedReviewAttachment, historyId });
       }
-      toast.success('Dictamen guardado y enviado al editor.');
+      toast.success(text('Dictamen guardado y enviado al editor.', 'Review saved and sent to the editor.'));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No fue posible guardar el dictamen.';
+      const message = cause instanceof Error ? cause.message : text('No fue posible guardar el dictamen.', 'Could not save the review.');
       setReviewError(message);
       toast.error(message);
     } finally {
@@ -695,24 +753,24 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
     try {
       await openReviewerReviewAttachment(id, reviewerId, historyId, fileName, download);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No fue posible abrir el archivo de anotaciones.');
+      toast.error(cause instanceof Error ? cause.message : text('No fue posible abrir el archivo de anotaciones.', 'Could not open the annotated file.'));
     }
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-sm text-gray-500">Cargando información del artículo...</div>;
+    return <div className="p-8 text-center text-sm text-gray-500">{text('Cargando información del artículo...', 'Loading article information...')}</div>;
   }
 
   if (error || !submission) {
     return (
       <div className="p-8 text-center bg-white rounded-lg border border-gray-200 mt-6 max-w-xl mx-auto shadow-sm">
         <h2 className="text-xl font-bold text-gray-700">
-          {error?.includes('404') || error?.toLocaleLowerCase().includes('no encontrado')
-            ? 'Envío no encontrado'
-            : 'No se pudo cargar el artículo'}
+          {error?.includes('404') || error?.toLocaleLowerCase().includes('no encontrado') || error?.toLocaleLowerCase().includes('not found')
+            ? text('Envío no encontrado', 'Submission not found')
+            : text('No se pudo cargar el artículo', 'Could not load the article')}
         </h2>
         <p role="alert" className="text-sm text-gray-500 mt-1">
-          {error || 'La respuesta del servidor no contiene información para este artículo.'}
+          {error || text('La respuesta del servidor no contiene información para este artículo.', 'The server response does not contain information for this article.')}
         </p>
         <button
           type="button"
@@ -720,7 +778,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           className="mt-4 px-4 py-2 text-white text-sm rounded font-medium"
           style={{ backgroundColor: FESC_RED }}
         >
-          Volver a la lista
+          {text('Volver a la lista', 'Back to list')}
         </button>
       </div>
     );
@@ -749,7 +807,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           onClick={returnToList}
           className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-black"
         >
-          <ArrowLeft className="w-4 h-4" /> Volver a la lista
+          <ArrowLeft className="w-4 h-4" /> {text('Volver a la lista', 'Back to list')}
         </button>
         {user?.role === 'admin' && (
           <button
@@ -759,7 +817,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
             className="inline-flex items-center gap-2 rounded-md border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" />
-            {deletingSubmission ? 'Eliminando...' : 'Eliminar envío'}
+            {deletingSubmission ? text('Eliminando...', 'Deleting...') : text('Eliminar envío', 'Delete submission')}
           </button>
         )}
       </div>
@@ -771,24 +829,24 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               ID: {submission.id}
             </span>
             <h1 className="text-2xl font-bold mt-3" style={{ color: FESC_DARK_RED }}>
-              {submission.titulo || 'Sin título'}
+              {submission.titulo || text('Sin título', 'Untitled')}
             </h1>
             <p className="text-sm text-gray-600 mt-2">
-              Autor principal: <strong>{submission.autor_nombre}</strong>
+              {text('Autor principal:', 'Primary author:')} <strong>{submission.autor_nombre}</strong>
               {submission.autor_email && ` · ${submission.autor_email}`}
             </p>
           </div>
         </div>
       </section>
 
-      <nav className="order-3 overflow-x-auto rounded-lg border border-gray-200 bg-white p-2 shadow-sm" aria-label="Secciones del envío">
+      <nav className="order-3 overflow-x-auto rounded-lg border border-gray-200 bg-white p-2 shadow-sm" aria-label={text('Secciones del envío', 'Submission sections')}>
         <div className="flex min-w-max gap-1">
           {([
-            { id: 'resumen', label: 'Resumen' },
-            { id: 'proceso', label: 'Proceso editorial' },
+            { id: 'resumen', label: text('Resumen', 'Overview') },
+            { id: 'proceso', label: text('Proceso editorial', 'Editorial process') },
             ...(canManageSubmissions ? [
-              { id: 'publicacion', label: 'Publicación' },
-              { id: 'historial', label: 'Historial' },
+              { id: 'publicacion', label: text('Publicación', 'Publication') },
+              { id: 'historial', label: text('Historial', 'History') },
             ] : []),
           ] as const).map((tab) => (
             <button
@@ -813,21 +871,22 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       <section className="order-8 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
         <h2 className="font-semibold text-lg border-b pb-3 mb-4 flex items-center gap-2" style={{ color: FESC_DARK_RED }}>
           <History className="w-5 h-5" style={{ color: FESC_RED }} />
-          Estado del Envío
+          {text('Estado del envío', 'Submission status')}
         </h2>
 
         <div className="border-b pb-5 mb-5">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-4">
           <div>
-              <h3 className="font-semibold text-base text-gray-800">Etapas del proceso editorial</h3>
+              <h3 className="font-semibold text-base text-gray-800">{text('Etapas del proceso editorial', 'Editorial workflow stages')}</h3>
             </div>
           </div>
 
-          <ol aria-label="Etapas del proceso editorial" className="flex overflow-x-auto pb-2">
+          <ol aria-label={text('Etapas del proceso editorial', 'Editorial workflow stages')} className="flex overflow-x-auto pb-2">
             {EDITORIAL_STAGES.map(({ label, Icon }, index) => {
               const isCurrent = index === currentTimelineStage;
               const isComplete = currentTimelineStage >= 0 && index < currentTimelineStage;
               const isSelected = index === visibleTimelineStage;
+              const stageLabel = getStageLabel(index, language);
 
               return (
                 <li key={label} className="flex min-w-[148px] flex-1 items-start">
@@ -836,7 +895,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                     onClick={() => setSelectedTimelineStage(index)}
                     aria-current={isCurrent ? 'step' : undefined}
                     aria-pressed={isSelected}
-                    aria-label={`${index + 1}. ${label}${isCurrent ? ', etapa actual' : isComplete ? ', completada' : ''}`}
+                    aria-label={`${index + 1}. ${stageLabel}${isCurrent ? `, ${text('etapa actual', 'current stage')}` : isComplete ? `, ${text('completada', 'completed')}` : ''}`}
                     className="group flex w-full flex-col items-center text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 rounded"
                     style={{ '--tw-ring-color': FESC_RED } as React.CSSProperties}
                   >
@@ -854,10 +913,10 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                       className="mt-2 px-1 text-xs font-semibold leading-snug"
                       style={{ color: isCurrent || isSelected ? FESC_DARK_RED : isComplete ? '#4b5563' : '#6b7280' }}
                     >
-                      {index + 1}. {label}
+                      {index + 1}. {stageLabel}
                     </span>
                     <span className="mt-1 text-[11px] text-gray-500">
-                      {isCurrent ? 'Etapa actual' : isComplete ? 'Completada' : 'Pendiente'}
+                      {isCurrent ? text('Etapa actual', 'Current stage') : isComplete ? text('Completada', 'Completed') : text('Pendiente', 'Pending')}
                     </span>
                   </button>
                   {index < EDITORIAL_STAGES.length - 1 && (
@@ -874,20 +933,20 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
         </div>
 
-        <ol aria-label="Trazabilidad disponible del envío" className="mb-5">
+        <ol aria-label={text('Trazabilidad disponible del envío', 'Available submission timeline')} className="mb-5">
           <li className="relative flex gap-3 pb-4">
             <span className="absolute left-[15px] top-8 h-full w-px bg-gray-200" aria-hidden="true" />
             <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
               <Send className="h-4 w-4" />
             </span>
             <div className="min-w-0 pt-1">
-              <p className="text-sm font-semibold text-gray-800">Fecha de Envío Original</p>
+              <p className="text-sm font-semibold text-gray-800">{text('Fecha de envío original', 'Original submission date')}</p>
               <p className="mt-1 text-sm text-gray-600">
                 {submission.fecha_envio
-                  ? formatDate(submission.fecha_envio)
+                  ? formatDate(submission.fecha_envio, locale)
                   : isDraft
-                    ? 'El artículo aún no ha sido enviado.'
-                    : 'Fecha de envío no disponible en el detalle.'}
+                    ? text('El artículo aún no ha sido enviado.', 'The article has not been submitted yet.')
+                    : text('Fecha de envío no disponible en el detalle.', 'Submission date is unavailable in the details.')}
               </p>
             </div>
           </li>
@@ -897,7 +956,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           <div className="rounded-md border border-gray-200 p-4">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
               <Clock3 className="h-4 w-4" style={{ color: FESC_RED }} />
-              Estado Actual
+              {text('Estado actual', 'Current status')}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <span
@@ -905,10 +964,10 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   getSubmissionStatusBadgeClass(isDraft ? 'borrador' : currentStatus)
                 }`}
               >
-                {isDraft ? 'Borrador' : getSubmissionStatusLabel(currentStatus)}
+                {isDraft ? text('Borrador', 'Draft') : getSubmissionStatusLabel(currentStatus)}
               </span>
               {currentStage && (
-                <p className="text-sm text-gray-600">{currentStage.description}</p>
+                <p className="text-sm text-gray-600">{getStageDescription(currentTimelineStage, language)}</p>
               )}
             </div>
           </div>
@@ -916,16 +975,16 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           <div className="rounded-md border border-gray-200 p-4">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
               <UserRound className="h-4 w-4" style={{ color: FESC_RED }} />
-              Editor Asignado
+              {text('Editor asignado', 'Assigned editor')}
             </div>
-            <p className="text-sm text-gray-700">{submission.editor_nombre || 'Sin asignar'}</p>
+            <p className="text-sm text-gray-700">{submission.editor_nombre || text('Sin asignar', 'Unassigned')}</p>
           </div>
         </div>
 
         <div className="mt-4 rounded-md border border-gray-200 p-4">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
             <CalendarClock className="h-4 w-4" style={{ color: FESC_RED }} />
-            Fechas Límite de los Revisores asignados
+            {text('Fechas límite de los revisores asignados', 'Deadlines for assigned reviewers')}
           </div>
           {(submission.revisores?.length ?? 0) > 0 ? (
             <ul className="space-y-2">
@@ -936,13 +995,13 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 >
                   <span className="text-sm font-medium text-gray-800">{review.reviewer_nombre}</span>
                   <span className="text-sm text-gray-600">
-                    {review.fecha_limite ? formatDate(review.fecha_limite) : 'Fecha límite no registrada'}
+                    {review.fecha_limite ? formatDate(review.fecha_limite, locale) : text('Fecha límite no registrada', 'Deadline not recorded')}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-gray-500">No hay revisores asignados.</p>
+            <p className="text-sm text-gray-500">{text('No hay revisores asignados.', 'No reviewers assigned.')}</p>
           )}
         </div>
 
@@ -951,38 +1010,39 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
             {submission.dictamenes?.map((decision) => {
               const editorComments = parseReviewerComments(decision.comentarios_editor);
               const commentSections: [string, string][] = [
-                ['Fortalezas y aportes', editorComments.fortalezas],
-                ['Debilidades y aspectos por mejorar', editorComments.debilidades],
-                ['Observaciones sobre metodología', editorComments.metodologia],
-                ['Recomendación confidencial', editorComments.comentario_confidencial],
+                [getReviewCommentLabel('fortalezas', language), editorComments.fortalezas],
+                [getReviewCommentLabel('debilidades', language), editorComments.debilidades],
+                [getReviewCommentLabel('metodologia', language), editorComments.metodologia],
+                [text('Recomendación confidencial', 'Confidential recommendation'), editorComments.comentario_confidencial],
               ].filter(([, comment]) => Boolean(comment.trim()));
 
               return (
                 <article key={decision.id} className="rounded-md border border-amber-200 bg-amber-50 p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-semibold text-amber-950">
-                      Dictamen de {decision.reviewer_nombre}
+                      {text('Dictamen de', 'Review by')} {decision.reviewer_nombre}
                     </h3>
                     <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
-                      {REVIEWER_RECOMMENDATIONS.find(({ value }) => value === decision.recomendacion)?.label
-                        || 'Recomendación no disponible'}
+                      {decision.recomendacion
+                        ? getRecommendationLabel(decision.recomendacion, language)
+                        : text('Recomendación no disponible', 'Recommendation unavailable')}
                     </span>
                   </div>
                   {decision.comentarios_autor && (
                     <div className="mb-3">
-                      <h4 className="text-xs font-bold uppercase text-gray-700">Comentarios para el autor</h4>
+                      <h4 className="text-xs font-bold uppercase text-gray-700">{text('Comentarios para el autor', 'Comments for the author')}</h4>
                       <p className="mt-1 whitespace-pre-line text-sm text-gray-800">{decision.comentarios_autor}</p>
                     </div>
                   )}
                   <div className="space-y-3 border-t border-amber-200 pt-3">
-                    <h4 className="text-xs font-bold uppercase text-amber-950">Comentarios confidenciales para el editor</h4>
+                    <h4 className="text-xs font-bold uppercase text-amber-950">{text('Comentarios confidenciales para el editor', 'Confidential comments for the editor')}</h4>
                     {commentSections.length ? commentSections.map(([label, comment]) => (
                       <div key={label}>
                         <p className="text-xs font-semibold text-gray-700">{label}</p>
                         <p className="whitespace-pre-line text-sm text-gray-800">{comment}</p>
                       </div>
                     )) : (
-                      <p className="text-sm text-gray-600">No hay comentarios estructurados disponibles.</p>
+                      <p className="text-sm text-gray-600">{text('No hay comentarios estructurados disponibles.', 'No structured comments available.')}</p>
                     )}
                   </div>
                   {decision.archivo_nombre && decision.historial_id !== null && (
@@ -1033,7 +1093,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           <article className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-900">
               <MessageSquareText className="h-4 w-4" />
-              Observaciones del Editor (Última actualización)
+              {text('Observaciones del editor (última actualización)', 'Editor comments (last updated)')}
             </h3>
             <p className="whitespace-pre-line text-sm leading-relaxed text-amber-950">
               {submission.comentarios_editor}
@@ -1051,24 +1111,24 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
             style={{ color: FESC_DARK_RED }}
           >
             <History className="w-5 h-5" style={{ color: FESC_RED }} />
-            Historial de Actividad y Auditoría
+            {text('Historial de actividad y auditoría', 'Activity and audit history')}
           </h2>
 
           {auditLoading ? (
             <div className="flex items-center gap-2 py-3 text-sm text-gray-500" role="status">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando historial de auditoría...
+              {text('Cargando historial de auditoría...', 'Loading audit history...')}
             </div>
           ) : auditError ? (
             <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-              No se pudo cargar el historial de auditoría: {auditError}
+              {text('No se pudo cargar el historial de auditoría:', 'Could not load audit history:')} {auditError}
             </p>
           ) : auditLogs.length === 0 ? (
             <p className="text-sm text-gray-500">
-              Aún no hay eventos registrados en la bitácora de este envío.
+              {text('Aún no hay eventos registrados en la bitácora de este envío.', 'No events have been recorded in this submission log yet.')}
             </p>
           ) : (
-            <ol aria-label="Historial cronológico de auditoría" className="space-y-0">
+            <ol aria-label={text('Historial cronológico de auditoría', 'Chronological audit history')} className="space-y-0">
               {[...auditLogs]
                 .sort((first, second) => {
                   const firstTimestamp = new Date(first.created_at.replace(' ', 'T')).getTime();
@@ -1086,14 +1146,14 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                     </span>
                     <div className="min-w-0 flex-1 pt-1">
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                        <p className="text-sm font-semibold text-gray-800">{formatAuditAction(log.action)}</p>
+                        <p className="text-sm font-semibold text-gray-800">{formatAuditAction(log.action, language)}</p>
                         <time className="shrink-0 text-xs text-gray-500" dateTime={log.created_at}>
-                          {formatDate(log.created_at)}
+                          {formatDate(log.created_at, locale)}
                         </time>
                       </div>
                       <p className="mt-1 whitespace-pre-line text-sm text-gray-600">{log.description}</p>
                       <p className="mt-1 text-xs text-gray-500">
-                        Usuario responsable: {log.user_nombre || 'Usuario no disponible'}
+                        {text('Usuario responsable:', 'Responsible user:')} {log.user_nombre || text('Usuario no disponible', 'User unavailable')}
                       </p>
                     </div>
                   </li>
@@ -1107,7 +1167,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
         <section className="order-4 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="font-semibold text-lg border-b pb-3 mb-4 flex items-center gap-2">
             <ExternalLink className="w-5 h-5" style={{ color: FESC_RED }} />
-            Metadatos de publicación y galeras
+            {text('Metadatos de publicación y galeradas', 'Publication metadata and galleys')}
           </h2>
           {publicationMetadataError && (
             <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -1121,13 +1181,13 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 type="text"
                 value={doi}
                 onChange={(event) => setDoi(event.target.value)}
-                placeholder="10.1234/ejemplo.2026"
+                placeholder={text('10.1234/ejemplo.2026', '10.1234/example.2026')}
                 disabled={savingPublicationMetadata || (hasSavedPublicationMetadata && !editingPublicationMetadata)}
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
               />
             </label>
             <label className="block text-sm font-medium text-gray-700">
-              Galera PDF
+              {text('Galerada PDF', 'PDF galley')}
               <input
                 type="file"
                 accept=".pdf,application/pdf"
@@ -1140,13 +1200,13 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               ) : (
                 files.some((file) => /\.pdf$/i.test(file.nombre_original || '') || file.tipo?.toLowerCase() === 'pdf') && (
                   <span className="mt-1 block text-xs text-slate-500">
-                    Se usará el PDF enviado por el autor automáticamente.
+                    {text('Se usará el PDF enviado por el autor automáticamente.', 'The PDF submitted by the author will be used automatically.')}
                   </span>
                 )
               )}
             </label>
             <label className="block text-sm font-medium text-gray-700">
-              Galera HTML
+              {text('Galerada HTML', 'HTML galley')}
               <input
                 type="file"
                 accept=".html,.htm,text/html"
@@ -1179,21 +1239,21 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               style={{ backgroundColor: FESC_DARK_RED }}
             >
               {savingPublicationMetadata
-                ? 'Guardando...'
-                : submission.doi || isPublicGalleyUrl(submission.pdf_galley_url) || isPublicGalleyUrl(submission.html_galley_url)
-                  ? editingPublicationMetadata
-                    ? 'Guardar cambios'
-                    : 'Editar metadatos'
-                  : 'Guardar metadatos'}
+                ? text('Guardando...', 'Saving...')
+                  : submission.doi || isPublicGalleyUrl(submission.pdf_galley_url) || isPublicGalleyUrl(submission.html_galley_url)
+                    ? editingPublicationMetadata
+                      ? text('Guardar cambios', 'Save changes')
+                      : text('Editar metadatos', 'Edit metadata')
+                    : text('Guardar metadatos', 'Save metadata')}
             </button>
             {isPublicGalleyUrl(submission.pdf_galley_url) && (
               <a href={resolveApiUrl(submission.pdf_galley_url) || undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline">
-                <Download className="h-4 w-4" /> Abrir PDF
+                <Download className="h-4 w-4" /> {text('Abrir PDF', 'Open PDF')}
               </a>
             )}
             {isPublicGalleyUrl(submission.html_galley_url) && (
               <a href={resolveApiUrl(submission.html_galley_url) || undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline">
-                <ExternalLink className="h-4 w-4" /> Abrir HTML
+                <ExternalLink className="h-4 w-4" /> {text('Abrir HTML', 'Open HTML')}
               </a>
             )}
             <button
@@ -1202,19 +1262,19 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               disabled={!scieloExportEnabled}
               className="inline-flex items-center gap-1 text-sm font-semibold text-[#9c0f06] hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
             >
-              <ExternalLink className="h-4 w-4" /> Previsualizar XML SciELO / JATS
+              <ExternalLink className="h-4 w-4" /> {text('Previsualizar XML SciELO / JATS', 'Preview SciELO / JATS XML')}
             </button>
             <button
               type="button"
               onClick={() => {
                 void downloadSubmissionScieloXml(submission.id).catch((cause: unknown) => {
-                  toast.error(cause instanceof Error ? cause.message : 'No fue posible descargar el XML.');
+                  toast.error(cause instanceof Error ? cause.message : text('No fue posible descargar el XML.', 'Could not download the XML.'));
                 });
               }}
               disabled={!scieloExportEnabled}
               className="inline-flex items-center gap-1 text-sm font-semibold text-[#9c0f06] hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
             >
-              <Download className="h-4 w-4" /> Descargar XML SciELO
+              <Download className="h-4 w-4" /> {text('Descargar XML SciELO', 'Download SciELO XML')}
             </button>
           </div>
         </section>
@@ -1224,7 +1284,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
         <section className="order-5 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="font-semibold text-lg border-b pb-3 mb-4 flex items-center gap-2">
             <BookOpen className="w-5 h-5" style={{ color: FESC_RED }} />
-            Volumen de publicación
+            {text('Volumen de publicación', 'Publication issue')}
           </h2>
           {issuesError && (
             <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -1233,7 +1293,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto] md:items-end">
             <label className="block text-sm font-medium text-gray-700">
-              Volumen disponible
+              {text('Volumen disponible', 'Available issue')}
               <select
                 value={selectedIssueId}
                 onChange={(event) => setSelectedIssueId(event.target.value)}
@@ -1241,11 +1301,11 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm disabled:opacity-50"
               >
                 <option value="">
-                  {issuesLoading ? 'Cargando volúmenes...' : 'Seleccionar volumen'}
+                  {issuesLoading ? text('Cargando volúmenes...', 'Loading issues...') : text('Seleccionar volumen', 'Select an issue')}
                 </option>
                 {issues.map((issue) => (
                   <option key={issue.id} value={issue.id}>
-                    Vol. {issue.volume} · Núm. {issue.number} · {issue.year}
+                    Vol. {issue.volume} · {text('Núm.', 'No.')} {issue.number} · {issue.year}
                     {issue.title ? ` · ${issue.title}` : ''}
                   </option>
                 ))}
@@ -1269,12 +1329,12 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 style={{ backgroundColor: FESC_DARK_RED }}
               >
                 {savingIssueAssignment
-                  ? 'Guardando...'
+                  ? text('Guardando...', 'Saving...')
                   : submission?.issue_id && Number(selectedIssueId) !== Number(submission.issue_id)
-                    ? 'Cambiar volumen'
+                    ? text('Cambiar volumen', 'Change issue')
                     : submission?.issue_id
-                      ? 'Volumen asignado'
-                      : 'Asignar volumen'}
+                      ? text('Volumen asignado', 'Issue assigned')
+                      : text('Asignar volumen', 'Assign issue')}
               </button>
               {submission?.issue_id && (
                 <button
@@ -1283,7 +1343,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   disabled={savingIssueAssignment}
                   className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Desasignar
+                  {text('Desasignar', 'Unassign')}
                 </button>
               )}
             </div>
@@ -1295,7 +1355,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
         <section className="order-7 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="font-semibold text-lg border-b pb-3 mb-4 flex items-center gap-2">
             <ClipboardList className="w-5 h-5" style={{ color: FESC_RED }} />
-            Asignar revisor
+            {text('Asignar revisor', 'Assign reviewer')}
           </h2>
 
           {reviewersError && (
@@ -1306,7 +1366,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px_auto] md:items-end">
             <label className="block text-sm font-medium text-gray-700">
-              Revisor / evaluador
+              {text('Revisor / evaluador', 'Reviewer')}
               <select
                 value={selectedReviewerId}
                 onChange={(event) => setSelectedReviewerId(event.target.value)}
@@ -1314,7 +1374,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm disabled:opacity-50"
               >
                 <option value="">
-                  {reviewersLoading ? 'Cargando revisores...' : 'Seleccionar revisor'}
+                  {reviewersLoading ? text('Cargando revisores...', 'Loading reviewers...') : text('Seleccionar revisor', 'Select a reviewer')}
                 </option>
                 {reviewers.map((reviewer) => (
                   <option key={reviewer.id} value={reviewer.id}>
@@ -1324,7 +1384,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               </select>
             </label>
             <label className="block text-sm font-medium text-gray-700">
-              Fecha límite de revisión
+              {text('Fecha límite de revisión', 'Review deadline')}
               <input
                 type="date"
                 value={reviewDeadline}
@@ -1343,12 +1403,12 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 style={{ backgroundColor: FESC_DARK_RED }}
               >
                 {savingReviewAssignment
-                  ? 'Guardando...'
+                  ? text('Guardando...', 'Saving...')
                   : submission?.revisores?.some((review) => String(review.reviewer_id) === selectedReviewerId)
-                    ? 'Actualizar revisor'
+                    ? text('Actualizar revisor', 'Update reviewer')
                     : submission?.revisores?.length
-                      ? 'Cambiar revisor'
-                      : 'Asignar revisor'}
+                      ? text('Cambiar revisor', 'Change reviewer')
+                      : text('Asignar revisor', 'Assign reviewer')}
               </button>
               {(submission?.revisores?.length ?? 0) > 0 && (
                 <button
@@ -1357,7 +1417,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   disabled={savingReviewAssignment}
                   className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Desasignar
+                  {text('Desasignar', 'Unassign')}
                 </button>
               )}
             </div>
@@ -1369,13 +1429,13 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
         <section className="order-6 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="font-semibold text-lg border-b pb-3 mb-4 flex items-center gap-2">
             <Scale className="w-5 h-5" style={{ color: FESC_RED }} />
-            Decisión editorial
+            {text('Decisión editorial', 'Editorial decision')}
           </h2>
           <p className="mb-4 text-sm text-gray-600">
-            Registra una decisión para este artículo. Puedes añadir observaciones para el autor.
+            {text('Registra una decisión para este artículo. Puedes añadir observaciones para el autor.', 'Record a decision for this article. You can add comments for the author.')}
           </p>
           <div className="flex flex-wrap gap-3">
-            {EDITORIAL_DECISIONS.map(({ status, label, Icon, color }) => (
+            {EDITORIAL_DECISIONS.map(({ status, Icon, color }) => (
               <button
                 key={status}
                 type="button"
@@ -1392,13 +1452,13 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 style={{ backgroundColor: color }}
               >
                 <Icon className="h-4 w-4" />
-                {label}
+                {getDecisionLabel(status, language)}
               </button>
             ))}
           </div>
           {isDraft && (
             <p className="mt-3 text-sm text-gray-500">
-              Las decisiones editoriales estarán disponibles cuando el artículo haya sido enviado.
+              {text('Las decisiones editoriales estarán disponibles cuando el artículo haya sido enviado.', 'Editorial decisions will be available once the article has been submitted.')}
             </p>
           )}
         </section>
@@ -1407,14 +1467,14 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       {activeDetailTab === 'resumen' && (
       <section className="order-3 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
         <h2 className="font-semibold text-lg border-b pb-2 mb-4 flex items-center gap-2">
-          <BookOpen className="w-5 h-5" style={{ color: FESC_RED }} /> Información del artículo
+          <BookOpen className="w-5 h-5" style={{ color: FESC_RED }} /> {text('Información del artículo', 'Article information')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
-          <DetailField label="Sección" value={submission.seccion} />
-          <DetailField label="Idioma" value={submission.idioma} />
-          <DetailField label="Palabras clave" value={submission.palabras_clave} />
-          <DetailField label="Paso del envío" value={String(submission.paso_wizard)} />
-          <DetailField label="DOI" value={submission.doi} />
+          <DetailField label={text('Sección', 'Section')} value={submission.seccion} emptyLabel={text('No registrado', 'Not recorded')} />
+          <DetailField label={text('Idioma', 'Language')} value={submission.idioma} emptyLabel={text('No registrado', 'Not recorded')} />
+          <DetailField label={text('Palabras clave', 'Keywords')} value={submission.palabras_clave} emptyLabel={text('No registrado', 'Not recorded')} />
+          <DetailField label={text('Paso del envío', 'Submission step')} value={String(submission.paso_wizard)} emptyLabel={text('No registrado', 'Not recorded')} />
+          <DetailField label="DOI" value={submission.doi} emptyLabel={text('No registrado', 'Not recorded')} />
         </div>
         {(isPublicGalleyUrl(submission.pdf_galley_url) || isPublicGalleyUrl(submission.html_galley_url)) && (
           <div className="mt-4 flex flex-wrap gap-4 text-sm">
@@ -1431,15 +1491,15 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           </div>
         )}
         <div className="mt-5">
-          <h3 className="text-xs font-bold text-gray-600 uppercase mb-2">Resumen</h3>
+          <h3 className="text-xs font-bold text-gray-600 uppercase mb-2">{text('Resumen', 'Abstract')}</h3>
           <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-            {submission.resumen || 'No se registró un resumen.'}
+            {submission.resumen || text('No se registró un resumen.', 'No abstract was provided.')}
           </p>
         </div>
         <div className="mt-5">
-          <h3 className="text-xs font-bold text-gray-600 uppercase mb-2">Referencias</h3>
+          <h3 className="text-xs font-bold text-gray-600 uppercase mb-2">{text('Referencias', 'References')}</h3>
           <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-            {submission.referencias || 'No se registraron referencias.'}
+            {submission.referencias || text('No se registraron referencias.', 'No references were provided.')}
           </p>
         </div>
       </section>
@@ -1450,17 +1510,17 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
           <div className="mb-5 flex flex-col gap-2 border-b pb-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="flex items-center gap-2 text-lg font-semibold" style={{ color: FESC_DARK_RED }}>
               <ClipboardCheck className="h-5 w-5" style={{ color: FESC_RED }} />
-              Dictamen de evaluación
+              {text('Dictamen de evaluación', 'Review report')}
             </h2>
             {hasSubmittedReview && (
               <span className="w-fit rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                Dictamen enviado
+                {text('Dictamen enviado', 'Review submitted')}
               </span>
             )}
           </div>
 
           {reviewLoading ? (
-            <p role="status" className="text-sm text-gray-500">Cargando el dictamen guardado...</p>
+            <p role="status" className="text-sm text-gray-500">{text('Cargando el dictamen guardado...', 'Loading saved review...')}</p>
           ) : (
             <form className="space-y-5" onSubmit={(event) => void submitReviewerReview(event)}>
               {reviewError && (
@@ -1469,7 +1529,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 </p>
               )}
               <label className="block text-sm font-medium text-gray-700">
-                Recomendación final <span className="text-red-600">*</span>
+                {text('Recomendación final', 'Final recommendation')} <span className="text-red-600">*</span>
                 <select
                   required
                   value={reviewRecommendation}
@@ -1478,28 +1538,28 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   )}
                   className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">Selecciona una recomendación</option>
-                  {REVIEWER_RECOMMENDATIONS.map(({ value, label }) => (
-                    <option key={value} value={value}>{label}</option>
+                  <option value="">{text('Selecciona una recomendación', 'Select a recommendation')}</option>
+                  {REVIEWER_RECOMMENDATIONS.map(({ value }) => (
+                    <option key={value} value={value}>{getRecommendationLabel(value, language)}</option>
                   ))}
                 </select>
               </label>
 
               <label className="block text-sm font-medium text-gray-700">
-                Comentarios para el autor <span className="text-red-600">*</span>
+                {text('Comentarios para el autor', 'Comments for the author')} <span className="text-red-600">*</span>
                 <Textarea
                   required
                   maxLength={10000}
                   value={reviewAuthorComments}
                   onChange={(event) => setReviewAuthorComments(event.target.value)}
-                  placeholder="Incluye observaciones constructivas que puedan compartirse con el autor."
+                  placeholder={text('Incluye observaciones constructivas que puedan compartirse con el autor.', 'Include constructive comments that can be shared with the author.')}
                   className="mt-1 min-h-32"
                 />
               </label>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700" htmlFor="review-annotation-file">
-                  Archivo con anotaciones (PDF, DOC o DOCX)
+                  {text('Archivo con anotaciones (PDF, DOC o DOCX)', 'Annotated file (PDF, DOC, or DOCX)')}
                 </label>
                 <input
                   id="review-annotation-file"
@@ -1510,12 +1570,12 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                     if (!file) return;
                     const allowedExtension = /\.(pdf|doc|docx)$/i.test(file.name);
                     if (!allowedExtension) {
-                      toast.error('Solo se permiten archivos PDF, DOC o DOCX.');
+                      toast.error(text('Solo se permiten archivos PDF, DOC o DOCX.', 'Only PDF, DOC, or DOCX files are allowed.'));
                       event.currentTarget.value = '';
                       return;
                     }
                     if (file.size > 10 * 1024 * 1024) {
-                      toast.error('El archivo no debe superar 10 MB.');
+                      toast.error(text('El archivo no debe superar 10 MB.', 'The file must not exceed 10 MB.'));
                       event.currentTarget.value = '';
                       return;
                     }
@@ -1523,14 +1583,14 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   }}
                   className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm"
                 />
-                <p className="mt-1 text-xs text-gray-500">Tamaño máximo: 10 MB. Si ya hay un archivo, uno nuevo lo reemplazará.</p>
+                <p className="mt-1 text-xs text-gray-500">{text('Tamaño máximo: 10 MB. Si ya hay un archivo, uno nuevo lo reemplazará.', 'Maximum size: 10 MB. If a file is already attached, a new one will replace it.')}</p>
                 {reviewAttachment && (
-                  <p className="mt-2 text-sm text-gray-700">Seleccionado: {reviewAttachment.name}</p>
+                  <p className="mt-2 text-sm text-gray-700">{text('Seleccionado:', 'Selected:')} {reviewAttachment.name}</p>
                 )}
                 {savedReviewAttachment && user?.id && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-gray-200 p-3">
                     <span className="mr-auto break-all text-sm text-gray-700">
-                      Archivo guardado: {savedReviewAttachment.nombre}
+                      {text('Archivo guardado:', 'Saved file:')} {savedReviewAttachment.nombre}
                     </span>
                     {savedReviewAttachment.nombre.toLocaleLowerCase().endsWith('.pdf') && (
                       <button
@@ -1542,7 +1602,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                         )}
                         className="inline-flex items-center gap-1 rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
                       >
-                        <Eye className="h-4 w-4" /> Ver
+                        <Eye className="h-4 w-4" /> {text('Ver', 'View')}
                       </button>
                     )}
                     <button
@@ -1555,7 +1615,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                       )}
                       className="inline-flex items-center gap-1 rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
                     >
-                      <Download className="h-4 w-4" /> Descargar
+                      <Download className="h-4 w-4" /> {text('Descargar', 'Download')}
                     </button>
                   </div>
                 )}
@@ -1563,16 +1623,16 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
               <fieldset className="space-y-4 rounded-md border border-amber-200 bg-amber-50/50 p-4">
                 <legend className="px-2 text-sm font-semibold text-amber-950">
-                  Comentarios confidenciales para el editor
+                  {text('Comentarios confidenciales para el editor', 'Confidential comments for the editor')}
                 </legend>
                 <p className="text-xs text-amber-900">
-                  Estos comentarios solo son visibles para el equipo editorial.
+                  {text('Estos comentarios solo son visibles para el equipo editorial.', 'These comments are only visible to the editorial team.')}
                 </p>
                 {([
-                  ['fortalezas', 'Fortalezas y aportes'],
-                  ['debilidades', 'Debilidades y aspectos por mejorar'],
-                  ['metodologia', 'Observaciones sobre metodología'],
-                  ['comentario_confidencial', 'Recomendación confidencial al editor'],
+                  ['fortalezas', getReviewCommentLabel('fortalezas', language)],
+                  ['debilidades', getReviewCommentLabel('debilidades', language)],
+                  ['metodologia', getReviewCommentLabel('metodologia', language)],
+                  ['comentario_confidencial', getReviewCommentLabel('comentario_confidencial', language)],
                 ] as const).map(([field, label]) => (
                   <label key={field} className="block text-sm font-medium text-gray-700">
                     {label}
@@ -1590,7 +1650,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               </fieldset>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs text-gray-500">La recomendación y al menos un comentario confidencial son obligatorios.</p>
+                <p className="text-xs text-gray-500">{text('La recomendación y al menos un comentario confidencial son obligatorios.', 'A recommendation and at least one confidential comment are required.')}</p>
                 <button
                   type="submit"
                   disabled={savingReviewerReview || !reviewRecommendation || !reviewAuthorComments.trim()}
@@ -1598,7 +1658,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   style={{ backgroundColor: FESC_DARK_RED }}
                 >
                   {savingReviewerReview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  {savingReviewerReview ? 'Guardando...' : hasSubmittedReview ? 'Actualizar dictamen' : 'Enviar dictamen'}
+                  {savingReviewerReview ? text('Guardando...', 'Saving...') : hasSubmittedReview ? text('Actualizar dictamen', 'Update review') : text('Enviar dictamen', 'Submit review')}
                 </button>
               </div>
             </form>
@@ -1610,10 +1670,10 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       <div className="order-4 grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="font-semibold text-lg border-b pb-2 mb-4 flex items-center gap-2">
-            <Users className="w-5 h-5" style={{ color: FESC_RED }} /> Autores y colaboradores
+            <Users className="w-5 h-5" style={{ color: FESC_RED }} /> {text('Autores y colaboradores', 'Authors and contributors')}
           </h2>
           {authors.length === 0 ? (
-            <p className="text-sm text-gray-500">No hay autores adicionales registrados.</p>
+            <p className="text-sm text-gray-500">{text('No hay autores adicionales registrados.', 'No additional authors are registered.')}</p>
           ) : (
             <div className="space-y-4">
               {authors.map((author) => (
@@ -1621,12 +1681,12 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   <p className="font-medium text-gray-800">
                     {author.nombre} {author.apellidos}
                     {(author.es_corresponsal === true || author.es_corresponsal === 1) && (
-                      <span className="ml-2 text-xs text-gray-500">(corresponsal)</span>
+                      <span className="ml-2 text-xs text-gray-500">({text('corresponsal', 'corresponding author')})</span>
                     )}
                   </p>
                   <p className="text-gray-600">{author.email}</p>
                   <p className="text-gray-500">
-                    {[author.afiliacion, author.pais].filter(Boolean).join(' · ') || 'Sin afiliación registrada'}
+                    {[author.afiliacion, author.pais].filter(Boolean).join(' · ') || text('Sin afiliación registrada', 'No affiliation recorded')}
                   </p>
                   {author.orcid && <p className="text-xs text-gray-500">ORCID: {author.orcid}</p>}
                 </article>
@@ -1637,10 +1697,10 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
 
         <section className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="font-semibold text-lg border-b pb-2 mb-4 flex items-center gap-2">
-            <Paperclip className="w-5 h-5" style={{ color: FESC_RED }} /> Archivos adjuntos
+            <Paperclip className="w-5 h-5" style={{ color: FESC_RED }} /> {text('Archivos adjuntos', 'Attachments')}
           </h2>
           {files.length === 0 ? (
-            <p className="text-sm text-gray-500">No hay archivos adjuntos registrados.</p>
+            <p className="text-sm text-gray-500">{text('No hay archivos adjuntos registrados.', 'No attachments are registered.')}</p>
           ) : (
             <>
               <div className="space-y-3">
@@ -1654,7 +1714,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                         <div className="min-w-0">
                           <p className="font-medium text-gray-800 break-all">{file.nombre_original}</p>
                           <p className="text-xs text-gray-500">
-                            {file.tipo} · {formatFileSize(file.tamano)} · {formatDate(file.fecha_subida)}
+                            {file.tipo} · {formatFileSize(file.tamano)} · {formatDate(file.fecha_subida, locale)}
                           </p>
                         </div>
                       </div>
@@ -1665,8 +1725,8 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                             onClick={() => void handlePreviewFile(file)}
                             disabled={fileActionId !== null}
                             className="p-2 rounded hover:bg-gray-100 disabled:opacity-50"
-                            title="Ver PDF en la página"
-                            aria-label={`Ver ${file.nombre_original} en la página`}
+                            title={text('Ver PDF en la página', 'View PDF on page')}
+                            aria-label={`${text('Ver', 'View')} ${file.nombre_original} ${text('en la página', 'on page')}`}
                           >
                             {fileActionId === String(file.id) ? (
                               <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
@@ -1680,8 +1740,8 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                           onClick={() => void handleFileDownload(file)}
                           disabled={fileActionId !== null}
                           className="p-2 rounded hover:bg-gray-100 disabled:opacity-50"
-                          title="Descargar archivo"
-                          aria-label={`Descargar ${file.nombre_original}`}
+                          title={text('Descargar archivo', 'Download file')}
+                          aria-label={`${text('Descargar', 'Download')} ${file.nombre_original}`}
                         >
                           {fileActionId === String(file.id) ? (
                             <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
@@ -1711,7 +1771,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               ? 'flex h-screen max-h-screen w-screen flex-col overflow-hidden rounded-none border-0 p-3 sm:p-4'
               : 'p-4 sm:p-6'
           }`}
-          aria-label={`Visor de ${previewFile.nombre_original}`}
+          aria-label={`${text('Visor de', 'Viewer for')} ${previewFile.nombre_original}`}
         >
           <div className={`flex flex-col gap-3 border-b pb-3 sm:flex-row sm:items-center sm:justify-between ${
             isPreviewFullscreen ? 'mb-3 shrink-0' : 'mb-4'
@@ -1719,7 +1779,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
             <div className="min-w-0">
               <h2 className="font-semibold text-lg flex items-center gap-2">
                 <FileText className="w-5 h-5 shrink-0" style={{ color: FESC_RED }} />
-                Visor de manuscrito
+                {text('Visor de manuscrito', 'Manuscript viewer')}
               </h2>
               <p className="mt-1 text-sm text-gray-600 break-all">{previewFile.nombre_original}</p>
             </div>
@@ -1732,8 +1792,8 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 }}
                 disabled={!previewUrl || previewZoom <= 50}
                 className="hidden items-center gap-1 rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:inline-flex"
-                aria-label="Reducir zoom"
-                title="Reducir zoom"
+                aria-label={text('Reducir zoom', 'Zoom out')}
+                title={text('Reducir zoom', 'Zoom out')}
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
@@ -1748,8 +1808,8 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 }}
                 disabled={!previewUrl || previewZoom >= 200}
                 className="hidden items-center gap-1 rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:inline-flex"
-                aria-label="Aumentar zoom"
-                title="Aumentar zoom"
+                aria-label={text('Aumentar zoom', 'Zoom in')}
+                title={text('Aumentar zoom', 'Zoom in')}
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
@@ -1757,7 +1817,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 href={previewOpenUrl || undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Abrir PDF en una pestaña nueva"
+                aria-label={text('Abrir PDF en una pestaña nueva', 'Open PDF in a new tab')}
                 aria-disabled={!previewOpenUrl}
                 tabIndex={previewOpenUrl ? undefined : -1}
                 className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded border px-4 py-3 text-base font-semibold shadow-sm sm:w-auto sm:min-h-0 sm:px-3 sm:py-2 sm:text-sm sm:font-normal sm:shadow-none ${
@@ -1767,8 +1827,8 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 }`}
               >
                 <ExternalLink className="h-4 w-4" />
-                <span className="sm:hidden">Abrir PDF</span>
-                <span className="hidden sm:inline">Abrir en pestaña nueva</span>
+                <span className="sm:hidden">{text('Abrir PDF', 'Open PDF')}</span>
+                <span className="hidden sm:inline">{text('Abrir en pestaña nueva', 'Open in new tab')}</span>
               </a>
               <button
                 type="button"
@@ -1781,14 +1841,14 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 ) : (
                   <Download className="h-4 w-4" />
                 )}
-                <span>Descargar PDF</span>
+                <span>{text('Descargar PDF', 'Download PDF')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => void togglePreviewFullscreen()}
                 disabled={!previewUrl}
                 className="hidden items-center gap-2 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:inline-flex"
-                aria-label={isPreviewFullscreen ? 'Salir de pantalla completa' : 'Activar pantalla completa'}
+                aria-label={isPreviewFullscreen ? text('Salir de pantalla completa', 'Exit full screen') : text('Activar pantalla completa', 'Enable full screen')}
               >
                 {isPreviewFullscreen ? (
                   <Minimize className="h-4 w-4" />
@@ -1796,12 +1856,12 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                   <Maximize className="h-4 w-4" />
                 )}
                 <span className="hidden sm:inline">
-                  {isPreviewFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                  {isPreviewFullscreen ? text('Salir de pantalla completa', 'Exit full screen') : text('Pantalla completa', 'Full screen')}
                 </span>
               </button>
             </div>
             <p className="text-sm text-gray-600 sm:hidden">
-              Abre el PDF en una pestaña nueva para verlo en tu teléfono.
+              {text('Abre el PDF en una pestaña nueva para verlo en tu teléfono.', 'Open the PDF in a new tab to view it on your phone.')}
             </p>
           </div>
           {previewError ? (
@@ -1811,7 +1871,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 isPreviewFullscreen ? 'flex-1' : ''
               }`}
             >
-              No se pudo cargar el PDF: {previewError}
+              {text('No se pudo cargar el PDF:', 'Could not load the PDF:')} {previewError}
             </p>
           ) : (
             <div className={`relative hidden overflow-auto rounded-md bg-gray-100 sm:block ${
@@ -1823,7 +1883,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 }`}>
                   <div className="flex items-center gap-2 text-sm text-gray-600" role="status">
                     <Loader2 className="h-5 w-5 animate-spin" />
-                    Cargando documento PDF...
+                    {text('Cargando documento PDF...', 'Loading PDF document...')}
                   </div>
                 </div>
               )}
@@ -1831,14 +1891,14 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
                 <iframe
                   key={`${previewFile.id}-${previewZoom}`}
                   src={`${previewUrl}#toolbar=1&navpanes=0&zoom=${previewZoom}`}
-                  title={`Documento PDF: ${previewFile.nombre_original}`}
+                  title={`${text('Documento PDF:', 'PDF document:')} ${previewFile.nombre_original}`}
                   className={`w-full border-0 ${
                     isPreviewFullscreen ? 'h-full min-h-0' : 'h-[70vh] min-h-[60vh]'
                   }`}
                   onLoad={() => setPreviewLoading(false)}
                   onError={() => {
                     setPreviewLoading(false);
-                    setPreviewError('El navegador no pudo mostrar el contenido del PDF.');
+                    setPreviewError(text('El navegador no pudo mostrar el contenido del PDF.', 'The browser could not display the PDF content.'));
                   }}
                 />
               )}
@@ -1855,20 +1915,20 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{selectedDecision?.label}</AlertDialogTitle>
+            <AlertDialogTitle>{selectedDecision ? getDecisionLabel(selectedDecision.status, language) : null}</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción actualizará el estado editorial de “{submission.titulo || 'este artículo'}”.
-              {selectedDecision?.status === 'rechazado' && ' La decisión de rechazo quedará registrada.'}
+              {text('Esta acción actualizará el estado editorial de', 'This action will update the editorial status of')} “{submission.titulo || text('este artículo', 'this article')}”.
+              {selectedDecision?.status === 'rechazado' && text(' La decisión de rechazo quedará registrada.', ' The rejection decision will be recorded.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <label className="space-y-2 text-sm font-medium text-gray-700">
-            Observaciones para el autor (opcional)
+            {text('Observaciones para el autor (opcional)', 'Comments for the author (optional)')}
             <Textarea
               value={editorialComment}
               onChange={(event) => setEditorialComment(event.target.value)}
               disabled={savingDecision}
               maxLength={5000}
-              placeholder="Escribe las observaciones editoriales..."
+              placeholder={text('Escribe las observaciones editoriales...', 'Enter editorial comments...')}
               className="min-h-28"
             />
           </label>
@@ -1879,7 +1939,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               disabled={savingDecision}
               className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 disabled:opacity-50"
             >
-              Cancelar
+              {text('Cancelar', 'Cancel')}
             </button>
             <button
               type="button"
@@ -1888,7 +1948,7 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
               className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               style={{ backgroundColor: FESC_DARK_RED }}
             >
-              {savingDecision ? 'Guardando...' : 'Confirmar decisión'}
+              {savingDecision ? text('Guardando...', 'Saving...') : text('Confirmar decisión', 'Confirm decision')}
             </button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1897,11 +1957,11 @@ export function SubmissionDetail({ submissionId, onBack }: SubmissionDetailProps
   );
 }
 
-function DetailField({ label, value }: { label: string; value: string | null }) {
+function DetailField({ label, value, emptyLabel = 'No registrado' }: { label: string; value: string | null; emptyLabel?: string }) {
   return (
     <div>
       <h3 className="text-xs font-bold text-gray-600 uppercase mb-1">{label}</h3>
-      <p className="text-gray-700 whitespace-pre-line">{value || 'No registrado'}</p>
+      <p className="text-gray-700 whitespace-pre-line">{value || emptyLabel}</p>
     </div>
   );
 }
@@ -1957,24 +2017,26 @@ function isRejectedStatus(status: string | null | undefined): boolean {
   return normalizedStatus === 'rechazado' || normalizedStatus === 'rejected';
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return 'Pendiente';
+function formatDate(value: string | null, locale: string): string {
+  if (!value) return locale === 'es-ES' ? 'Pendiente' : 'Pending';
   const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : date.toLocaleString('es-ES');
+  return Number.isNaN(date.getTime())
+    ? locale === 'es-ES' ? 'Fecha no disponible' : 'Date unavailable'
+    : date.toLocaleString(locale);
 }
 
-function formatAuditAction(action: string): string {
-  const labels: Record<string, string> = {
-    submission_created: 'Creación del envío',
-    submission_updated: 'Actualización del envío',
-    status_updated: 'Actualización de estado',
-    editor_assigned: 'Asignación de editor',
-    reviewer_assigned: 'Asignación de revisor',
-    review_submitted: 'Dictamen recibido',
-    issue_assigned: 'Asignación de volumen',
-    metadata_updated: 'Actualización de metadatos',
+function formatAuditAction(action: string, language: 'es' | 'en'): string {
+  const labels: Record<string, { es: string; en: string }> = {
+    submission_created: { es: 'Creación del envío', en: 'Submission created' },
+    submission_updated: { es: 'Actualización del envío', en: 'Submission updated' },
+    status_updated: { es: 'Actualización de estado', en: 'Status updated' },
+    editor_assigned: { es: 'Asignación de editor', en: 'Editor assigned' },
+    reviewer_assigned: { es: 'Asignación de revisor', en: 'Reviewer assigned' },
+    review_submitted: { es: 'Dictamen recibido', en: 'Review received' },
+    issue_assigned: { es: 'Asignación de volumen', en: 'Issue assigned' },
+    metadata_updated: { es: 'Actualización de metadatos', en: 'Metadata updated' },
   };
-  return labels[action] || 'Actividad del envío';
+  return labels[action]?.[language] || (language === 'es' ? 'Actividad del envío' : 'Submission activity');
 }
 
 function formatFileSize(bytes: number): string {

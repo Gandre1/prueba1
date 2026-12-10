@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Clock3, Eye, Languages, MapPin, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { getPublicVisitSummary } from '../../services/publicService';
 import type { PageVisitsSummary } from '../../services/publicService';
-import { i18n } from '../lib/i18n';
+import { i18n, useLanguage } from '../lib/i18n';
 
 const COUNTRY_POINTS: Record<string, [number, number]> = {
   CA: [151, 70], CANADA: [151, 70],
@@ -122,11 +122,11 @@ function WorldMap({ countries, locale }: { countries: PageVisitsSummary['countri
 }
 
 export function PublicVisitStatistics() {
+  const language = useLanguage();
   const [summary, setSummary] = useState<PageVisitsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
-  const [, setLanguageRevision] = useState(0);
-  const locale = i18n.getCurrentLanguage() === 'es' ? 'es-CO' : 'en-US';
+  const locale = language === 'es' ? 'es-CO' : 'en-US';
   const formatCount = (value: number) => value.toLocaleString(locale);
 
   useEffect(() => {
@@ -145,12 +145,6 @@ export function PublicVisitStatistics() {
     return () => {
       active = false;
     };
-  }, []);
-
-  useEffect(() => {
-    const handleLanguageChange = () => setLanguageRevision((revision) => revision + 1);
-    window.addEventListener('languageChange', handleLanguageChange);
-    return () => window.removeEventListener('languageChange', handleLanguageChange);
   }, []);
 
   const deviceCounts = (['desktop', 'mobile', 'tablet'] as const).map((device) => ({

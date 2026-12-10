@@ -4,6 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { useAuth } from './auth-context';
 import axios from 'axios';
 import { getPasswordValidationError } from '../lib/password-validation';
+import { i18n, translations } from '../lib/i18n';
+import { LanguageSelector } from './language-selector';
 
 const FESC_RED = '#e30513';
 const FESC_DARK_RED = '#9c0f06';
@@ -36,18 +38,18 @@ export function Register() {
     setSuccessMessage('');
 
     if (!/^[^\s@]+@fesc\.edu\.co$/i.test(formData.email.trim())) {
-      setErrorMessage('Ingrese un correo institucional válido con dominio @fesc.edu.co.');
+      setErrorMessage('register.invalidEmail');
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setErrorMessage('Las contraseñas no coinciden.');
+      setErrorMessage('register.passwordMismatch');
       return;
     }
 
     const passwordError = getPasswordValidationError(formData.password);
     if (passwordError) {
-      setErrorMessage(passwordError);
+      setErrorMessage('password.validation');
       return;
     }
 
@@ -62,14 +64,14 @@ export function Register() {
         pais: formData.pais,
       });
 
-      setSuccessMessage('¡Registro exitoso! Redirigiendo al inicio de sesión...');
+      setSuccessMessage('register.success');
       window.setTimeout(() => navigate('/login'), 2000);
     } catch (requestError) {
       const message = axios.isAxiosError<{ message?: string }>(requestError)
-        ? requestError.response?.data?.message || 'No fue posible completar el registro. Inténtelo de nuevo.'
+        ? requestError.response?.data?.message || i18n.t('register.error')
         : requestError instanceof Error
           ? requestError.message
-          : 'No fue posible completar el registro. Inténtelo de nuevo.';
+          : i18n.t('register.error');
       setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
@@ -90,21 +92,20 @@ export function Register() {
       <div className="bg-gray-100 border-b border-gray-300">
         <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between text-xs">
           <div className="flex items-center gap-4 text-gray-700">
-            <span>ISSN: 2216-0353 (Impreso)</span>
-            <span>E-ISSN: 2216-0388 (Electrónico)</span>
+            <span>{i18n.t('login.issn')}</span>
+            <span>{i18n.t('login.eissn')}</span>
           </div>
           <div className="flex items-center gap-4">
-            <button className="text-gray-700 hover:text-gray-900">🌐 ES</button>
-            <button className="text-gray-700 hover:text-gray-900">EN</button>
+            <LanguageSelector />
             <Link to="/register" className="text-gray-700 hover:text-gray-900">
-              Registrarse
+              {i18n.t('public.nav.register')}
             </Link>
             <Link 
               to="/login" 
               className="px-3 py-1 text-white hover:opacity-90"
               style={{ backgroundColor: FESC_RED }}
             >
-              Entrar
+              {i18n.t('public.nav.signIn')}
             </Link>
           </div>
         </div>
@@ -119,12 +120,12 @@ export function Register() {
                 Revista Mundo FESC
               </h1>
               <p className="text-sm" style={{ color: FESC_GRAY }}>
-                Sistema de Gestión Editorial
+                {i18n.t('login.systemTitle')}
               </p>
             </div>
             <div className="text-right">
               <div className="text-xs text-gray-500 mb-1">ISSN: 2248-4000</div>
-              <div className="text-xs text-gray-500">Fundación de Estudios Superiores Comfanorte</div>
+              <div className="text-xs text-gray-500">{i18n.t('login.institution')}</div>
             </div>
           </div>
         </div>
@@ -136,32 +137,32 @@ export function Register() {
           <div className="px-6 py-4 border-b border-gray-200">
             <nav className="text-sm">
               <Link to="/login" className="hover:underline" style={{ color: FESC_RED }}>
-                Entrar
+                {i18n.t('public.nav.signIn')}
               </Link>
               <span className="mx-2 text-gray-400">/</span>
-              <span className="text-gray-600">Registrarse</span>
+              <span className="text-gray-600">{i18n.t('register.submit')}</span>
             </nav>
           </div>
 
           {/* Content */}
           <div className="px-6 py-8">
             <h2 className="text-2xl mb-2" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-              Registrarse
+              {i18n.t('register.submit')}
             </h2>
             <p className="text-sm text-gray-600 mb-6">
-              Los campos obligatorios están marcados con un asterisco. <span style={{ color: FESC_RED }}>*</span>
+              {i18n.t('register.required')} <span style={{ color: FESC_RED }}>*</span>
             </p>
 
             {/* Mensajes de éxito y error */}
             {successMessage && (
               <div className="mb-6 p-3 bg-green-50 border border-green-200 rounded text-sm text-green-700">
-                {successMessage}
+                {translations[successMessage] ? i18n.t(successMessage) : successMessage}
               </div>
             )}
             
             {errorMessage && (
               <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-                {errorMessage}
+                {translations[errorMessage] ? i18n.t(errorMessage) : errorMessage}
               </div>
             )}
 
@@ -175,7 +176,7 @@ export function Register() {
                   borderColor: FESC_RED
                 }}
               >
-                Cree o conecte su identificador ORCID
+                {i18n.t('register.orcid.connect')}
               </button>
               <button
                 type="button"
@@ -183,7 +184,7 @@ export function Register() {
                 className="text-sm hover:underline"
                 style={{ color: FESC_RED }}
               >
-                ¿Qué es ORCID?
+                {i18n.t('register.orcid.what')}
               </button>
             </div>
 
@@ -191,14 +192,14 @@ export function Register() {
               {/* Sección Perfil */}
               <div>
                 <h2 className="text-lg mb-4" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-                  Perfil
+                  {i18n.t('register.profile')}
                 </h2>
                 
                 <div className="space-y-4">
                   {/* Nombre */}
                   <div>
                     <label htmlFor="nombre" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      Nombre <span style={{ color: FESC_RED }}>*</span>
+                      {i18n.t('register.name')} <span style={{ color: FESC_RED }}>*</span>
                     </label>
                     <input
                       id="nombre"
@@ -223,7 +224,7 @@ export function Register() {
                   {/* Apellidos */}
                   <div>
                     <label htmlFor="apellidos" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      Apellidos
+                      {i18n.t('register.surname')}
                     </label>
                     <input
                       id="apellidos"
@@ -247,7 +248,7 @@ export function Register() {
                   {/* Afiliación */}
                   <div>
                     <label htmlFor="afiliacion" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      Afiliación <span style={{ color: FESC_RED }}>*</span>
+                      {i18n.t('register.affiliation')} <span style={{ color: FESC_RED }}>*</span>
                     </label>
                     <input
                       id="afiliacion"
@@ -272,7 +273,7 @@ export function Register() {
                   {/* País */}
                   <div>
                     <label htmlFor="pais" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      País <span style={{ color: FESC_RED }}>*</span>
+                      {i18n.t('register.country')} <span style={{ color: FESC_RED }}>*</span>
                     </label>
                     <select
                       id="pais"
@@ -291,16 +292,16 @@ export function Register() {
                         e.currentTarget.style.boxShadow = 'none';
                       }}
                     >
-                      <option value="">Seleccione un país</option>
+                      <option value="">{i18n.t('register.selectCountry')}</option>
                       <option value="CO">Colombia</option>
                       <option value="AR">Argentina</option>
                       <option value="BR">Brasil</option>
                       <option value="CL">Chile</option>
-                      <option value="MX">México</option>
-                      <option value="PE">Perú</option>
-                      <option value="ES">España</option>
-                      <option value="US">Estados Unidos</option>
-                      <option value="otros">Otros</option>
+                      <option value="MX">{i18n.t('register.country.mx')}</option>
+                      <option value="PE">{i18n.t('register.country.pe')}</option>
+                      <option value="ES">{i18n.t('register.country.es')}</option>
+                      <option value="US">{i18n.t('register.country.us')}</option>
+                      <option value="otros">{i18n.t('register.otherCountry')}</option>
                     </select>
                   </div>
                 </div>
@@ -309,21 +310,21 @@ export function Register() {
               {/* Sección Entrar */}
               <div>
                 <h2 className="text-lg mb-4" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-                  Entrar
+                  {i18n.t('register.signInSection')}
                 </h2>
                 
                 <div className="space-y-4">
                   {/* Correo electrónico */}
                   <div>
                     <label htmlFor="email" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      Correo electrónico <span style={{ color: FESC_RED }}>*</span>
+                      {i18n.t('register.email')} <span style={{ color: FESC_RED }}>*</span>
                     </label>
                     <input
                       id="email"
                       name="email"
                       type="email"
                       autoComplete="email"
-                      title="Use su correo institucional @fesc.edu.co"
+                      title={i18n.t('register.emailHint')}
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -343,7 +344,7 @@ export function Register() {
                   {/* Contraseña */}
                   <div>
                     <label htmlFor="password" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      Contraseña <span style={{ color: FESC_RED }}>*</span>
+                      {i18n.t('register.password')} <span style={{ color: FESC_RED }}>*</span>
                     </label>
                     <input
                       id="password"
@@ -369,7 +370,7 @@ export function Register() {
                   {/* Repita la contraseña */}
                   <div>
                     <label htmlFor="confirmPassword" className="block text-sm mb-2" style={{ color: FESC_GRAY }}>
-                      Repita la contraseña <span style={{ color: FESC_RED }}>*</span>
+                      {i18n.t('register.repeatPassword')} <span style={{ color: FESC_RED }}>*</span>
                     </label>
                     <input
                       id="confirmPassword"
@@ -407,14 +408,14 @@ export function Register() {
                     style={{ accentColor: FESC_RED }}
                   />
                   <label htmlFor="consentimiento" className="text-sm" style={{ color: FESC_GRAY }}>
-                    Sí, consiento que mis datos se recopilen y se almacenen de acuerdo con la{' '}
+                    {i18n.t('register.privacyConsent')}{' '}
                     <button 
                       type="button"
                       onClick={() => setPrivacyDialogOpen(true)}
                       className="hover:underline" 
                       style={{ color: FESC_RED }}
                     >
-                      declaración de privacidad
+                      {i18n.t('register.privacyStatement')}
                     </button>
                     .
                   </label>
@@ -431,7 +432,7 @@ export function Register() {
                     style={{ accentColor: FESC_RED }}
                   />
                   <label htmlFor="notificaciones" className="text-sm" style={{ color: FESC_GRAY }}>
-                    Sí, deseo que me notifiquen acerca de nuevas publicaciones y avisos.
+                    {i18n.t('register.notificationsConsent')}
                   </label>
                 </div>
 
@@ -446,7 +447,7 @@ export function Register() {
                     style={{ accentColor: FESC_RED }}
                   />
                   <label htmlFor="revisor" className="text-sm" style={{ color: FESC_GRAY }}>
-                    Sí, me gustaría que me contactaran para revisar artículos de esta revista.
+                    {i18n.t('register.reviewerConsent')}
                   </label>
                 </div>
               </div>
@@ -462,14 +463,14 @@ export function Register() {
                     fontFamily: "'Roboto', Calibri, sans-serif"
                   }}
                 >
-                  {isSubmitting ? 'Registrando...' : 'Registrarse'}
+                  {isSubmitting ? i18n.t('register.submitting') : i18n.t('register.submit')}
                 </button>
                 <Link
                   to="/login"
                   className="text-sm hover:underline"
                   style={{ color: FESC_RED }}
                 >
-                  Entrar
+                  {i18n.t('public.nav.signIn')}
                 </Link>
               </div>
             </form>
@@ -482,16 +483,16 @@ export function Register() {
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle style={{ color: FESC_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-              ¿Qué es ORCID?
+              {i18n.t('register.orcid.what')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 text-sm" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
             <div>
               <h3 className="font-semibold mb-2" style={{ color: FESC_DARK_RED }}>
-                ¿Qué es ORCID?
+                {i18n.t('register.orcid.what')}
               </h3>
               <p className="text-gray-700 leading-relaxed">
-                ORCID es una organización independiente sin ánimo de lucro que proporciona un identificador persistente —iD ORCID— que le permite diferenciarse de otros investigadores y también es un mecanismo para conectar los resultados y actividades de su investigación con su iD. ORCID se integra en muchos sistemas utilizados por editoriales, inversores/as, instituciones y otros servicios relacionados con la investigación. Para obtener más información visite{' '}
+                {i18n.t('register.orcid.intro')}{' '}
                 <a 
                   href="https://orcid.org" 
                   target="_blank" 
@@ -506,13 +507,13 @@ export function Register() {
 
             <div>
               <h3 className="font-semibold mb-2" style={{ color: FESC_DARK_RED }}>
-                ¿Cómo y por qué recolectamos iD ORCID?
+                {i18n.t('register.orcid.collectTitle')}
               </h3>
               <p className="text-gray-700 leading-relaxed mb-2">
-                Esta revista recopila su iD ORCID para que podamos [agregar propósito y distinguir entre API de Miembros y API Pública]. Cuando hace clic en el botón "Autorizar" de la ventana emergente de ORCID, le solicitaremos que comparte su iD utilizando un proceso autenticado: ya sea a través del registro de iD ORCID o, si ya lo tiene, iniciando sesión en su cuenta de ORCID y, entonces, otorgándonos permiso para obtener su iD ORCID. Hacemos esto para asegurarnos de que está correctamente identificado y de que su iD ORCID se conecta de manera segura.
+                {i18n.t('register.orcid.collect')}
               </p>
               <p className="text-gray-700 leading-relaxed mb-2">
-                Para saber más consulte{' '}
+                {i18n.t('register.orcid.learnMore')}{' '}
                 <a 
                   href="https://support.orcid.org/hc/en-us/articles/360006897454-What-s-so-special-about-signing-in" 
                   target="_blank" 
@@ -524,19 +525,19 @@ export function Register() {
                 </a>.
               </p>
               <p className="text-gray-700 leading-relaxed">
-                Esta revista recopilará y mostrará los ID de los autores y coautores autenticados en el perfil y la página del artículo de OJS.
+                {i18n.t('register.orcid.publication')}
               </p>
             </div>
 
             <div>
               <h3 className="font-semibold mb-2" style={{ color: FESC_DARK_RED }}>
-                ¿Dónde se muestran los iD ORCID?
+                {i18n.t('register.orcid.displayTitle')}
               </h3>
               <p className="text-gray-700 leading-relaxed mb-2">
-                Para reconocer que ha utilizado su iD y que este ha sido autenticado, mostramos el ícono de iD de ORCID junto a su nombre en la página del artículo de su envío y en su perfil de usuario/a público.
+                {i18n.t('register.orcid.display')}
               </p>
               <p className="text-gray-700 leading-relaxed">
-                Más información en{' '}
+                {i18n.t('register.orcid.displayMore')}{' '}
                 <a 
                   href="https://support.orcid.org/hc/en-us/articles/360006973893" 
                   target="_blank" 
@@ -557,12 +558,12 @@ export function Register() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle style={{ color: FESC_RED, fontFamily: "'Roboto', Calibri, sans-serif" }}>
-              Declaración de privacidad
+              {i18n.t('register.privacy.title')}
             </DialogTitle>
           </DialogHeader>
           <div className="text-sm" style={{ color: FESC_GRAY, fontFamily: "'Roboto', Calibri, sans-serif" }}>
             <p className="text-gray-700 leading-relaxed">
-              The names and email addresses entered in this journal site will be used exclusively for the stated purposes of this journal and will not be made available for any other purpose or to any other party.
+              {i18n.t('register.privacy.body')}
             </p>
           </div>
         </DialogContent>

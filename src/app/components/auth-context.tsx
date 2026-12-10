@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { toast } from 'sonner';
 import { storage, User } from '../lib/storage';
 import { SESSION_EXPIRED_EVENT } from '../lib/api';
+import { i18n } from '../lib/i18n';
 import {
   login as requestLogin,
   register as requestRegister,
@@ -65,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem('token');
       setAuthToken(null);
       storage.setCurrentUser(null);
-      toast.error('Tu sesión ha expirado. Inicia sesión nuevamente.');
+      toast.error(i18n.t('auth.sessionExpired'));
       if (window.location.pathname !== '/login') {
         window.location.replace('/login');
       }

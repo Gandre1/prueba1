@@ -2,6 +2,7 @@ import { Bell, CheckCircle2, ExternalLink, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from './auth-context';
+import { useLanguage } from '../lib/i18n';
 import {
   clearNotifications,
   deleteNotification,
@@ -18,6 +19,8 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function NotificationBell() {
+  const language = useLanguage();
+  const text = (es: string, en: string) => language === 'es' ? es : en;
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,7 +38,7 @@ export function NotificationBell() {
     try {
       setNotifications(await getNotifications());
     } catch (cause) {
-      setError(getErrorMessage(cause, 'No se pudieron cargar las notificaciones.'));
+      setError(getErrorMessage(cause, text('No se pudieron cargar las notificaciones.', 'Could not load notifications.')));
     } finally {
       setIsLoading(false);
     }
@@ -47,7 +50,7 @@ export function NotificationBell() {
       getNotifications()
         .then(setNotifications)
         .catch((cause: unknown) => {
-          setError(getErrorMessage(cause, 'No se pudieron actualizar las notificaciones.'));
+          setError(getErrorMessage(cause, text('No se pudieron actualizar las notificaciones.', 'Could not refresh notifications.')));
         });
     }, 15000);
     return () => window.clearInterval(interval);
@@ -88,7 +91,7 @@ export function NotificationBell() {
         )
       );
     } catch (cause) {
-      setError(getErrorMessage(cause, 'No se pudo marcar la notificación como leída.'));
+      setError(getErrorMessage(cause, text('No se pudo marcar la notificación como leída.', 'Could not mark the notification as read.')));
     } finally {
       setMarkingId(null);
     }
@@ -126,7 +129,7 @@ export function NotificationBell() {
       await deleteNotification(id);
       setNotifications((current) => current.filter((item) => String(item.id) !== id));
     } catch (cause) {
-      setError(getErrorMessage(cause, 'No se pudo eliminar la notificación.'));
+      setError(getErrorMessage(cause, text('No se pudo eliminar la notificación.', 'Could not delete the notification.')));
     } finally {
       setDeletingId(null);
     }
@@ -139,7 +142,7 @@ export function NotificationBell() {
       setNotifications([]);
       setError(null);
     } catch (cause) {
-      setError(getErrorMessage(cause, 'No se pudieron limpiar las notificaciones.'));
+      setError(getErrorMessage(cause, text('No se pudieron limpiar las notificaciones.', 'Could not clear notifications.')));
     } finally {
       setIsClearing(false);
     }
@@ -148,17 +151,23 @@ export function NotificationBell() {
   const getTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const diffInSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-    if (diffInSeconds < 60) return 'Hace unos segundos';
-    if (diffInSeconds < 3600) return `Hace ${Math.floor(diffInSeconds / 60)} minutos`;
-    if (diffInSeconds < 86400) return `Hace ${Math.floor(diffInSeconds / 3600)} horas`;
-    return `Hace ${Math.floor(diffInSeconds / 86400)} días`;
+    if (diffInSeconds < 60) return text('Hace unos segundos', 'A few seconds ago');
+    if (diffInSeconds < 3600) return language === 'es'
+      ? `Hace ${Math.floor(diffInSeconds / 60)} minutos`
+      : `${Math.floor(diffInSeconds / 60)} minutes ago`;
+    if (diffInSeconds < 86400) return language === 'es'
+      ? `Hace ${Math.floor(diffInSeconds / 3600)} horas`
+      : `${Math.floor(diffInSeconds / 3600)} hours ago`;
+    return language === 'es'
+      ? `Hace ${Math.floor(diffInSeconds / 86400)} días`
+      : `${Math.floor(diffInSeconds / 86400)} days ago`;
   };
 
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        aria-label={`Notificaciones${unreadCount > 0 ? `, ${unreadCount} sin leer` : ''}`}
+        aria-label={`${text('Notificaciones', 'Notifications')}${unreadCount > 0 ? `, ${unreadCount} ${text('sin leer', 'unread')}` : ''}`}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={() => {
@@ -185,7 +194,7 @@ export function NotificationBell() {
         >
           <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
             <h3 className="font-semibold" style={{ color: FESC_GRAY }}>
-              Notificaciones {unreadCount > 0 && `(${unreadCount})`}
+              {text('Notificaciones', 'Notifications')} {unreadCount > 0 && `(${unreadCount})`}
             </h3>
             <div className="flex items-center gap-2">
               {notifications.length > 0 && (
@@ -196,12 +205,12 @@ export function NotificationBell() {
                   className="text-xs font-medium hover:underline disabled:opacity-50"
                   style={{ color: FESC_RED }}
                 >
-                  {isClearing ? 'Limpiando...' : 'Limpiar todas'}
+                  {isClearing ? text('Limpiando...', 'Clearing...') : text('Limpiar todas', 'Clear all')}
                 </button>
               )}
               <button
                 type="button"
-                aria-label="Cerrar notificaciones"
+                aria-label={text('Cerrar notificaciones', 'Close notifications')}
                 onClick={() => setIsOpen(false)}
                 className="p-1 hover:bg-gray-100 rounded"
               >
@@ -214,7 +223,7 @@ export function NotificationBell() {
             {isLoading ? (
               <div className="py-10 text-center text-sm text-gray-500">
                 <div className="w-5 h-5 mx-auto mb-3 border-2 border-gray-300 border-t-red-600 rounded-full animate-spin" />
-                Cargando notificaciones...
+                {text('Cargando notificaciones...', 'Loading notifications...')}
               </div>
             ) : error ? (
               <div className="py-10 px-4 text-center">
@@ -225,13 +234,13 @@ export function NotificationBell() {
                   className="text-xs font-medium hover:underline"
                   style={{ color: FESC_RED }}
                 >
-                  Reintentar
+                  {text('Reintentar', 'Retry')}
                 </button>
               </div>
             ) : notifications.length === 0 ? (
               <div className="text-center py-12">
                 <Bell className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                <p className="text-gray-500 text-sm">No hay notificaciones</p>
+                <p className="text-gray-500 text-sm">{text('No hay notificaciones', 'No notifications')}</p>
               </div>
             ) : (
               <div className="divide-y divide-gray-100">
@@ -277,7 +286,7 @@ export function NotificationBell() {
                                   className="inline-flex items-center gap-1 text-xs font-medium hover:underline"
                                   style={{ color: FESC_RED }}
                                 >
-                                  Ver envío
+                                  {text('Ver envío', 'View submission')}
                                   <ExternalLink className="w-3 h-3" />
                                 </button>
                               )}
@@ -292,12 +301,12 @@ export function NotificationBell() {
                                   className="text-xs font-medium hover:underline disabled:opacity-50"
                                   style={{ color: FESC_RED }}
                                 >
-                                  {markingId === id ? 'Marcando...' : 'Marcar leída'}
+                                  {markingId === id ? text('Marcando...', 'Marking...') : text('Marcar leída', 'Mark as read')}
                                 </button>
                               )}
                               <button
                                 type="button"
-                                aria-label="Eliminar notificación"
+                                aria-label={text('Eliminar notificación', 'Delete notification')}
                                 disabled={deletingId === id}
                                 onClick={(event) => {
                                   event.stopPropagation();
