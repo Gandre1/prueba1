@@ -12,12 +12,16 @@ import { i18n, useLanguage } from '../lib/i18n';
 import { LanguageSelector } from './language-selector';
 import type { SiteSettings } from '../../services/siteSettingsService';
 
-const navigation = [
+const navigationBeforePolicies = [
   { to: '/', labelKey: 'public.nav.home' },
   { to: '/public/issues', labelKey: 'public.nav.archive' },
   { to: '/public/search', labelKey: 'public.nav.search' },
   { to: '/public/about', labelKey: 'public.nav.about' },
+];
+
+const navigationAfterPolicies = [
   { to: '/public/statistics', labelKey: 'public.statistics' },
+  { to: '/contacto', labelKey: 'public.nav.contact' },
   { to: '/help', labelKey: 'public.nav.help' },
 ];
 
@@ -32,6 +36,11 @@ export function PublicSiteHeader({
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const editorialPolicies = (settings?.editorial_policies ?? [])
+    .filter((policy) => policy.is_active && (policy.title || policy.content))
+    .slice()
+    .sort((a, b) => a.display_order - b.display_order);
+  const policiesActive = location.pathname.startsWith('/politicas-editoriales');
   return (
     <>
       <header className="border-b border-gray-200 bg-white">
@@ -83,10 +92,45 @@ export function PublicSiteHeader({
             </nav>
           </div>
           <nav className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" aria-label={i18n.t('public.nav.main')}>
-            {navigation.map(({ to, labelKey }) => {
+            {navigationBeforePolicies.map(({ to, labelKey }) => {
               const active = to === '/'
                 ? location.pathname === '/'
                 : location.pathname === to || location.pathname.startsWith(`${to}/`);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={active ? 'page' : undefined}
+                  className={active ? 'font-semibold text-[#e30513]' : 'text-gray-700 transition-colors hover:text-[#e30513]'}
+                >
+                  {i18n.t(labelKey)}
+                </Link>
+              );
+            })}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                type="button"
+                aria-current={policiesActive ? 'page' : undefined}
+                className={`border-0 bg-transparent p-0 text-left text-sm leading-normal ${
+                  policiesActive
+                    ? 'font-semibold text-[#e30513]'
+                    : 'font-normal text-gray-700 transition-colors hover:text-[#e30513]'
+                }`}
+              >
+                {i18n.t('public.nav.editorialPolicies')}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-72 border-gray-200 bg-white text-gray-900">
+                {editorialPolicies.length > 0 ? editorialPolicies.map((policy) => (
+                  <DropdownMenuItem key={policy.display_order} asChild className="focus:bg-red-50 focus:text-[#9c0f06]">
+                    <Link to={`/politicas-editoriales?politica=${policy.display_order}`}>{policy.title}</Link>
+                  </DropdownMenuItem>
+                )) : (
+                  <DropdownMenuItem disabled>{i18n.t('public.policies.empty')}</DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {navigationAfterPolicies.map(({ to, labelKey }) => {
+              const active = location.pathname === to || location.pathname.startsWith(`${to}/`);
               return (
                 <Link
                   key={to}

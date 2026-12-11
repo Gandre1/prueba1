@@ -1,15 +1,17 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ExternalLink, Loader2, RefreshCw, Save } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useLanguage } from '../lib/i18n';
+import { i18n, useLanguage } from '../lib/i18n';
 import { getSiteSettings, updateSiteSettings } from '../../services/siteSettingsService';
 import type { SiteSettings, SiteSettingsPayload } from '../../services/siteSettingsService';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
-type EditableField = Exclude<keyof SiteSettings, 'updated_at'>;
+type EditableField = Exclude<keyof SiteSettings, 'updated_at' | 'editorial_policies'>;
 
 export function SiteManagement() {
   const language = useLanguage();
@@ -58,6 +60,18 @@ export function SiteManagement() {
         author_guidelines: settings.author_guidelines,
         contact_email: settings.contact_email,
         featured_notice: settings.featured_notice,
+        primary_contact_name: settings.primary_contact_name,
+        primary_contact_email: settings.primary_contact_email,
+        primary_contact_phone: settings.primary_contact_phone,
+        primary_contact_affiliation: settings.primary_contact_affiliation,
+        primary_contact_address: settings.primary_contact_address,
+        technical_contact_name: settings.technical_contact_name,
+        technical_contact_email: settings.technical_contact_email,
+        technical_contact_phone: settings.technical_contact_phone,
+        editorial_policies: settings.editorial_policies.map((policy, display_order) => ({
+          ...policy,
+          display_order,
+        })),
       };
       setSettings(await updateSiteSettings(payload));
       toast.success(text('La configuración del portal se guardó correctamente.', 'Portal settings saved successfully.'));
@@ -66,6 +80,48 @@ export function SiteManagement() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const updatePolicy = (index: number, field: 'title' | 'content' | 'is_active', value: string | boolean) => {
+    setSettings((current) => current ? {
+      ...current,
+      editorial_policies: current.editorial_policies.map((policy, policyIndex) =>
+        policyIndex === index ? { ...policy, [field]: value } : policy,
+      ),
+    } : current);
+  };
+
+  const movePolicy = (index: number, direction: -1 | 1) => {
+    setSettings((current) => {
+      if (!current) return current;
+      const next = [...current.editorial_policies];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return current;
+      [next[index], next[target]] = [next[target], next[index]];
+      return {
+        ...current,
+        editorial_policies: next.map((policy, display_order) => ({ ...policy, display_order })),
+      };
+    });
+  };
+
+  const addPolicy = () => {
+    setSettings((current) => current ? {
+      ...current,
+      editorial_policies: [
+        ...current.editorial_policies,
+        { title: '', content: '', is_active: true, display_order: current.editorial_policies.length },
+      ],
+    } : current);
+  };
+
+  const removePolicy = (index: number) => {
+    setSettings((current) => current ? {
+      ...current,
+      editorial_policies: current.editorial_policies
+        .filter((_, policyIndex) => policyIndex !== index)
+        .map((policy, display_order) => ({ ...policy, display_order })),
+    } : current);
   };
 
   return (
@@ -111,6 +167,15 @@ export function SiteManagement() {
 
       {!loading && !loadError && settings && (
         <form onSubmit={handleSubmit} className="space-y-5">
+          <Tabs defaultValue="identity" className="space-y-5">
+            <TabsList aria-label={i18n.t('site.sections.label')} className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2">
+              <TabsTrigger value="identity" className="shrink-0 data-[state=active]:bg-[#b3120e] data-[state=active]:text-white">{i18n.t('site.sections.identity')}</TabsTrigger>
+              <TabsTrigger value="contact" className="shrink-0 data-[state=active]:bg-[#b3120e] data-[state=active]:text-white">{i18n.t('site.sections.contact')}</TabsTrigger>
+              <TabsTrigger value="policies" className="shrink-0 data-[state=active]:bg-[#b3120e] data-[state=active]:text-white">{i18n.t('site.sections.policies')}</TabsTrigger>
+              <TabsTrigger value="journal" className="shrink-0 data-[state=active]:bg-[#b3120e] data-[state=active]:text-white">{i18n.t('site.sections.journal')}</TabsTrigger>
+            </TabsList>
+
+          <TabsContent value="identity">
           <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">{text('Identidad pública', 'Public identity')}</h2>
@@ -168,7 +233,103 @@ export function SiteManagement() {
               <span className="mt-1 block text-xs font-normal text-slate-500">{text('Déjalo vacío si no deseas mostrar un aviso.', 'Leave blank if you do not want to display a notice.')}</span>
             </label>
           </section>
+          </TabsContent>
 
+          <TabsContent value="contact">
+          <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">{i18n.t('site.contact.title')}</h2>
+              <p className="mt-1 text-sm text-slate-500">{i18n.t('site.contact.description')}</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
+                <legend className="px-1 text-sm font-semibold text-slate-800">{i18n.t('site.contact.primary')}</legend>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.name')}
+                  <Input className="mt-1" maxLength={255} value={settings.primary_contact_name} onChange={(event) => updateField('primary_contact_name', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.email')}
+                  <Input className="mt-1" type="email" maxLength={255} value={settings.primary_contact_email} onChange={(event) => updateField('primary_contact_email', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.phone')}
+                  <Input className="mt-1" type="tel" maxLength={80} value={settings.primary_contact_phone} onChange={(event) => updateField('primary_contact_phone', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.affiliation')}
+                  <Input className="mt-1" maxLength={500} value={settings.primary_contact_affiliation} onChange={(event) => updateField('primary_contact_affiliation', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.address')}
+                  <Textarea className="mt-1 min-h-20" maxLength={2000} value={settings.primary_contact_address} onChange={(event) => updateField('primary_contact_address', event.target.value)} />
+                </label>
+              </fieldset>
+              <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
+                <legend className="px-1 text-sm font-semibold text-slate-800">{i18n.t('site.contact.technical')}</legend>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.name')}
+                  <Input className="mt-1" maxLength={255} value={settings.technical_contact_name} onChange={(event) => updateField('technical_contact_name', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.email')}
+                  <Input className="mt-1" type="email" maxLength={255} value={settings.technical_contact_email} onChange={(event) => updateField('technical_contact_email', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.contact.phone')}
+                  <Input className="mt-1" type="tel" maxLength={80} value={settings.technical_contact_phone} onChange={(event) => updateField('technical_contact_phone', event.target.value)} />
+                </label>
+              </fieldset>
+            </div>
+          </section>
+          </TabsContent>
+
+          <TabsContent value="policies">
+          <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">{i18n.t('site.policies.title')}</h2>
+                <p className="mt-1 text-sm text-slate-500">{i18n.t('site.policies.description')}</p>
+              </div>
+              <Button type="button" variant="outline" onClick={addPolicy} disabled={settings.editorial_policies.length >= 30}>
+                <Plus className="h-4 w-4" />
+                {i18n.t('site.policies.add')}
+              </Button>
+            </div>
+            {settings.editorial_policies.map((policy, index) => (
+              <fieldset key={`${policy.display_order}-${index}`} className="space-y-3 rounded-lg border border-slate-200 p-4">
+                <legend className="px-1 text-sm font-semibold text-slate-800">{i18n.t('site.policies.section')} {index + 1}</legend>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <Checkbox checked={policy.is_active} onCheckedChange={(checked) => updatePolicy(index, 'is_active', checked === true)} />
+                    {i18n.t('site.policies.active')}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="icon" aria-label={i18n.t('site.policies.moveUp')} onClick={() => movePolicy(index, -1)} disabled={index === 0}>
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" aria-label={i18n.t('site.policies.moveDown')} onClick={() => movePolicy(index, 1)} disabled={index === settings.editorial_policies.length - 1}>
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" aria-label={i18n.t('site.policies.remove')} onClick={() => removePolicy(index)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.policies.sectionTitle')}
+                  <Input className="mt-1" required maxLength={255} value={policy.title} onChange={(event) => updatePolicy(index, 'title', event.target.value)} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {i18n.t('site.policies.content')}
+                  <Textarea className="mt-1 min-h-28" maxLength={20000} value={policy.content} onChange={(event) => updatePolicy(index, 'content', event.target.value)} />
+                </label>
+              </fieldset>
+            ))}
+          </section>
+          </TabsContent>
+
+          <TabsContent value="journal">
           <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">{text('Información de la revista', 'Journal information')}</h2>
@@ -211,6 +372,8 @@ export function SiteManagement() {
               />
             </label>
           </section>
+          </TabsContent>
+          </Tabs>
 
           <div className="flex justify-end">
             <Button type="submit" disabled={saving}>

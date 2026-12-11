@@ -35,6 +35,8 @@ import { PublicJournalInfo } from './components/public-journal-info';
 import { UsersManagement } from './components/users-management';
 import { PublicVisitTracker } from './components/public-visit-tracker';
 import { PublicStatisticsPage } from './components/public-statistics-page';
+import { PublicContactPage } from './components/public-contact-page';
+import { PublicEditorialPoliciesPage } from './components/public-editorial-policies-page';
 import { useLanguage } from './lib/i18n';
 
 function LanguageAwareRoute({ element }: { element: ReactElement }) {
@@ -449,6 +451,14 @@ const routeDefinitions = [
   {
     path: '/public/statistics',
     element: <PublicVisitTracker><PublicStatisticsPage /></PublicVisitTracker>,
+  },
+  {
+    path: '/contacto',
+    element: <PublicVisitTracker><PublicContactPage /></PublicVisitTracker>,
+  },
+  {
+    path: '/politicas-editoriales',
+    element: <PublicVisitTracker><PublicEditorialPoliciesPage /></PublicVisitTracker>,
   },
   {
     path: '/public/submissions/:id',

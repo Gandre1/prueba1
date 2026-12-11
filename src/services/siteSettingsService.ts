@@ -10,7 +10,23 @@ export interface SiteSettings {
   author_guidelines: string;
   contact_email: string;
   featured_notice: string;
+  primary_contact_name: string;
+  primary_contact_email: string;
+  primary_contact_phone: string;
+  primary_contact_affiliation: string;
+  primary_contact_address: string;
+  technical_contact_name: string;
+  technical_contact_email: string;
+  technical_contact_phone: string;
+  editorial_policies: EditorialPolicy[];
   updated_at: string;
+}
+
+export interface EditorialPolicy {
+  title: string;
+  content: string;
+  is_active: boolean;
+  display_order: number;
 }
 
 export type SiteSettingsPayload = Omit<SiteSettings, 'updated_at'>;
